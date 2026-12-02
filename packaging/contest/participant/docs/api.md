@@ -30,7 +30,7 @@ C++ 包含所附头文件即可沿用 C ABI。Rust 用 `cdylib` 构建，两个�
 
 坐标以地图格为单位，向右是正 x，向下是正 y。角度用弧度，0 指向右，正角度顺时针。席位编号从 0 开始。
 
-**自己的坦克是当步状态，其余动态对象来自 200 ms 前。** 例如当前步 `tick = 60` 时，其他坦克、道具、弹丸（包括你刚发射的）和安全区边界来自 `world_tick = 48`。开局最初 12 步都使用第 0 步的世界状态。地图和收缩时间表固定，可以提前用它们规划。
+**自己的坦克是当步状态，其余动态对象来自 200 ms 前。** 例如当前步 `tick = 60` 时，其他坦克、道具、弹丸（包括你发射的）和安全区边界来自 `world_tick = 48`。在 `tick = 0` 至 `12` 时，所见世界一直是第 0 步的初始状态。地图和收缩时间表固定，可以提前用它们规划。
 
 | 字段 | 内容 |
 | --- | --- |
@@ -44,7 +44,7 @@ C++ 包含所附头文件即可沿用 C ABI。Rust 用 `cdylib` 构建，两个�
 | `own_tank` | 当前自己的坦克 |
 | `other_tanks` | 延迟世界中其他坦克的数组，每项额外有 `seat`，包括已出局的坦克 |
 | `projectiles` | 延迟世界中的弹丸数组，每项有 `position`、`velocity`（格/秒）、`kind`（`shell` 或 `laser`）、`owner`、`wall_contacts` |
-| `laser_trails` | 延迟世界中的激光轨迹数组，每项有 `start`、`end`、`owner`、`expires_at`（到期步号） |
+| `laser_trails` | 延迟世界中的激光轨迹数组，每项有 `start`、`end`、`owner`、`expires_at`（绝对到期步号，对照 `world_tick` 判断在所见世界的剩余时间） |
 | `pickups` | 延迟世界中的道具数组，每项含 `x`、`y` 和 `kind`（`laser` 或 `shotgun`） |
 | `zone_schedule` | 固定收缩时间表，`start_tick = 1800`，`end_tick = 5400` |
 | `safe_zone` | 所见世界步的安全区，`min` 是左上角，`max` 是右下角。收缩开始前为 `null` |

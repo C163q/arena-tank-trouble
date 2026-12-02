@@ -4,14 +4,13 @@
 
 ## 常用文档
 
-- [本地试玩与项目定位](../README.md)面向玩家，说明启动方式和基本操作。
-- [Bot 对战、接口与回放](development/bot-match.md)说明 Linux C ABI、观测、计分与离线回放。
+- [项目 README](../README.md)提供本地试玩、Bot 对战和参赛题包的使用入口。
+- [Bot 对战、接口与回放](development/bot-match.md)说明单局运行、裁判实现和回放格式。
 - [多局 Bot 测评](development/league.md)说明配置场数与并行、查看总榜和逐局回放。
 - [构建参赛题包](development/contest-kit.md)说明参赛模板、计时工具、发布和验收。
-- [静止靶试玩版开发与验证](development/playtest.md)说明代码入口和验证流程。
+- [静止靶试玩开发](development/playtest.md)说明浏览器与 Rust 服务的交互、规则实现和验证流程。
 - [项目协作约定](../AGENTS.md)说明项目目标，以及开发代理开始工作时应阅读的材料。
 - [文档编写与维护规范](documentation.md)规定文档的读者、命名、阅读范围和维护责任。
-- [Codex 环境约定](ai/codex.md)说明沙箱内的命令执行与审批要求。选择子代理模型时，参阅 [Codex 模型选择](ai/codex-subagent-model-selection.md)或 [Cursor 模型选择](ai/cursor-model-selection.md)。
 
 ## 文档与本地文件放在哪里
 
