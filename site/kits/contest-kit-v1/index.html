@@ -36,7 +36,19 @@
     <p>8 份 AI 策略与 2 个内置 Bot 在迷宫里换位对战。</p>
     <div class="hero-actions">
       <button id="watch" type="button" disabled><svg viewBox="0 0 12 14" width="13" height="14" aria-hidden="true"><path fill="currentColor" d="M0 0h3v2h3v2h3v2h3v2H9v2H6v2H3v2H0z"/></svg>精选回放</button>
-      <span>6 张地图<i></i>1,668 局</span>
+      <div class="hero-stats">
+        <span>6 张地图<i></i>1,668 局</span>
+        <div class="limit">
+          <button type="button" aria-describedby="limitTip">
+            <svg viewBox="0 0 18 20" width="18" height="20" aria-hidden="true" shape-rendering="crispEdges">
+              <path fill="#ffdb76" d="M6 0h6v2h-2v2h3v1h1V4h1V3h2v2h-1v1h-1v1h1v2h1v6h-1v2h-2v2h-2v1H6v-1H4v-2H2v-2H1V9h1V7h2V5h2V4h2V2H6z"/>
+              <path fill="#171f37" d="M6 6h6v1h2v2h1v6h-1v2h-2v1H6v-1H4v-2H3V9h1V7h2z"/>
+              <path fill="#fff3b5" d="M8 8h2v4h2v2H8z"/>
+            </svg>开发限时 60 分钟
+          </button>
+          <span role="tooltip" id="limitTip">大模型需在 <b>60 分钟</b> 内完成设计、编码、编译和自测。到 <b>70 分钟</b> 时强制收卷。</span>
+        </div>
+      </div>
     </div>
   </section>
   <noscript>请开启 JavaScript 查看交互榜，或<a href="ratings.csv">下载本次排名</a>。</noscript>

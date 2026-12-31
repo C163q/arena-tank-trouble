@@ -22,6 +22,18 @@ PREFIX = "/arena-tank-trouble/"
 
 def check_page(page):
     assert "仅代表本次测试结果" in page.locator(".notice").inner_text()
+    limit = page.get_by_role("button", name="开发限时 60 分钟")
+    tip = page.locator("#limitTip")
+    assert tip.is_hidden()
+    limit.hover()
+    assert tip.is_visible() and "70 分钟" in tip.inner_text()
+    page.keyboard.press("Escape")
+    assert tip.is_hidden()
+    page.mouse.move(0, 0)
+    limit.focus()
+    assert tip.is_visible()
+    page.keyboard.press("Tab")
+    assert tip.is_hidden()
     assert page.locator("#rows tr").count() == 10
     page.click("#kitMenu summary")
     current = page.locator(".edition:has([aria-current])")
@@ -37,6 +49,12 @@ def check_page(page):
     assert page.locator("#rows .bot .effort").count() == 0
     for width in (320, 360, 390, 430, 740, 741, 768, 921, 1101, 1360):
         page.set_viewport_size({"width": width, "height": 940})
+        assert tip.evaluate("""el => {
+            const hero = el.closest('.hero').getBoundingClientRect();
+            const box = el.getBoundingClientRect();
+            return box.left >= hero.left && box.right <= hero.right &&
+                   box.top >= hero.top && box.bottom <= hero.bottom;
+        }"""), width
         assert page.evaluate("document.body.scrollWidth <= innerWidth"), width
         assert page.evaluate(
             "document.querySelector('table').getBoundingClientRect().right <= "

@@ -155,6 +155,20 @@ for (const [i, maze] of results.maps.entries()) {
   $("maps").append(button);
 }
 $("resetMaps").onclick = () => { mask = allMaps; updateMaps(); };
+const limitButton = document.querySelector(".limit button");
+if (limitButton) {
+  const tip = $("limitTip");
+  limitButton.onpointerenter = limitButton.onfocus = () => { tip.hidden = false; };
+  limitButton.onclick = () => {
+    tip.hidden = false;
+    limitButton.focus({preventScroll:true});
+  };
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && limitButton.parentElement.matches(":hover, :focus-within")) {
+      tip.hidden = true;
+    }
+  });
+}
 for (const popup of document.querySelectorAll(".popover")) {
   document.addEventListener("click", event => {
     if (!popup.contains(event.target)) popup.open = false;
