@@ -87,7 +87,7 @@
   $("clip").onchange = start;
   $("watch").onclick = () => {
     $("clip").selectedIndex = mode - 2;
-    dialog.showModal();
+    showDialog(dialog);
     start();
   };
   $("watch").disabled = false;

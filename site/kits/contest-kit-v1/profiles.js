@@ -3,6 +3,7 @@ const profiles = {
     "date": "2026-12-14",
     "harness": "Codex",
     "duration": "22:14",
+    "effort": "high",
     "binary": "a158d3c7d392a5d3a4f93dc344fa45bd6210fe6ef719a07f355f0f8a15b910b1",
     "versions": [
       {
@@ -91,6 +92,7 @@ const profiles = {
     "date": "2026-11-26",
     "harness": "Codex",
     "duration": "28:54",
+    "effort": "high",
     "binary": "0c22509f00834268d598b180aea64a6340ec2b0269ac9813ec13d3c9763b69e0",
     "versions": [
       {
@@ -107,6 +109,7 @@ const profiles = {
     "date": "2026-12-29",
     "harness": "Claude Code",
     "duration": "54:08",
+    "effort": "high",
     "binary": "37aad4ae7315e016192a174b66c95ae2f83654ecca8491c5d5716adc560dde3b",
     "versions": [
       {
@@ -131,6 +134,7 @@ const profiles = {
     "date": "2026-11-26",
     "harness": "AntiGravity",
     "duration": "48:29",
+    "effort": "high",
     "binary": "79d6c41b44064ef3a91078973bf480c16b41d02879f551cfad49a1b72e0cd3c3",
     "versions": [
       {
@@ -147,6 +151,7 @@ const profiles = {
     "date": "2026-12-15",
     "harness": "AntiGravity",
     "duration": "49:31",
+    "effort": "high",
     "binary": "72b5d636831dc0c760d88e1b0f000346bb628f772915ecfca8209b9451be9d66",
     "versions": [
       {
@@ -163,6 +168,7 @@ const profiles = {
     "date": "2026-12-19",
     "harness": "AntiGravity",
     "duration": "51:43",
+    "effort": "high",
     "binary": "3346057ff39cd6107dcfc0b5802d6ba5bce17d60020d6694472ed8a18d7c5023",
     "versions": [
       {
@@ -235,6 +241,7 @@ const profiles = {
     "date": "2026-11-26",
     "harness": "DeepSeek Harness",
     "duration": "27:02",
+    "effort": "high",
     "binary": "c60d15411114cae5b6555eb44269f9a43970039a9ce11cd937259517efcdd796",
     "versions": [
       {
@@ -523,6 +530,7 @@ const profiles = {
     "date": "2026-12-14",
     "harness": "DeepSeek Harness",
     "duration": "32:11",
+    "effort": "high",
     "binary": "c39b2143107bd351e529819560a970f7d038dfb93b5263c1419e3043d4a0c29e",
     "versions": [
       {

@@ -12,18 +12,23 @@ if (!currentTag) {
   const menu = document.getElementById("editions");
   for (const {tag, title, date} of editions) {
     const selected = tag === currentTag;
-    const link = document.createElement("a");
-    link.textContent = `${title} · ${date}`;
-    if (selected) {
-      link.setAttribute("aria-current", "page");
-      link.textContent += " ✓";
-    } else {
-      link.href = `../${tag}/index.html`;
-    }
-    menu.append(link);
+    const group = document.createElement("div");
+    group.className = "edition";
+
+    const heading = document.createElement(selected ? "span" : "a");
+    heading.className = "edition-title";
+    if (selected) heading.setAttribute("aria-current", "page");
+    else heading.href = `../${tag}/index.html`;
+    const stamp = document.createElement("time");
+    stamp.dateTime = date.replaceAll(".", "-");
+    stamp.textContent = date;
+    heading.append(title, stamp);
+
+    const source = document.createElement("a");
+    source.className = "edition-source";
+    source.href = repository + "/tree/" + tag;
+    source.textContent = tag + " ↗";
+    group.append(heading, source);
+    menu.append(group);
   }
-  const source = document.createElement("a");
-  source.href = repository + "/tree/" + currentTag;
-  source.textContent = currentTag + " ↗";
-  menu.append(source);
 }

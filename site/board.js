@@ -13,6 +13,13 @@ let mask = allMaps;
 const selected = index => Boolean(mask & (1 << index));
 let mode = 2;
 
+// Preserve the page width while the modal owns scrolling. Overlay scrollbars take no space.
+function showDialog(dialog) {
+  const gap = window.innerWidth - document.documentElement.clientWidth;
+  document.documentElement.style.setProperty("--scrollbar-gap", gap + "px");
+  dialog.showModal();
+}
+
 function tank(name) {
   return `<svg viewBox="0 0 24 16" shape-rendering="crispEdges" aria-hidden="true">
     <path fill="#17203b" d="M2 7h2V2h3V0h7v2h2v2h6V3h2v5h-6v1h2v5h-2v2H2v-2H0V9h2z"/>
@@ -22,6 +29,12 @@ function tank(name) {
     <path fill="#8790a4" d="M2 11h16v3H2z"/>
     <path fill="#242e44" d="M4 12h2v2H4zm5 0h2v2H9zm5 0h2v2h-2z"/>
   </svg>`;
+}
+
+function teamLabel(row) {
+  const effort = profiles[row.name]?.effort;
+  const suffix = effort ? ` <small class="effort" aria-label="推理强度 ${effort}">(${effort})</small>` : "";
+  return `${tank(row.name)}<span><span class="team-title">${row.label}</span>${suffix}</span>`;
 }
 
 function rankBadge(rank) {
@@ -45,8 +58,8 @@ function drawBoard() {
   const games = rows.reduce((sum, row) => sum + row.played, 0) / mode;
   const duel = mode === 2;
   $("context").textContent = duel
-    ? `${games} 局单挑 · 每队 ${rows[0].played} 局 · ${maps} 张地图轮换出生位`
-    : `${games} 局混战 · ${maps} 张地图 · 仅含 8 份模型提交，历史阵容不全，分数仅供本榜参考。`;
+    ? `${maps} 张地图共 ${games} 局单挑，每队出场 ${rows[0].played} 局。`
+    : `${maps} 张地图共 ${games} 局混战。8 份模型提交的出场数不同，分数仅供本榜参考。`;
   $("rate").textContent = duel ? "得分率" : "获胜率";
   $("legend").textContent = duel
     ? "基准 Bot 固定为 1000 分。得分率按每胜 1 分、每平 0.5 分计算。"
@@ -62,7 +75,7 @@ function drawBoard() {
     const isBot = s.name === "Baseline" || s.name === "Challenge";
     return `<tr class="${isBot ? "bot" : "model"}">
       <td>${rankBadge(s.rank)}</td>
-      <td><button class="name" data-team="${s.name}" aria-haspopup="dialog">${tank(s.name)}${s.label}</button></td>
+      <td><button class="name" data-team="${s.name}" aria-haspopup="dialog">${teamLabel(s)}</button></td>
       <td class="rating"><div><strong>${finite ? Math.round(s.elo) : "—"}</strong>
         ${finite ? `<span class="track"><i style="width:${100 * s.elo / scale}%"></i></span>` : ""}</div></td>
       <td class="count">${s.played}</td><td class="record">${record}</td>

@@ -23,6 +23,18 @@ PREFIX = "/arena-tank-trouble/"
 def check_page(page):
     assert "仅代表本次测试结果" in page.locator(".notice").inner_text()
     assert page.locator("#rows tr").count() == 10
+    page.click("#kitMenu summary")
+    current = page.locator(".edition:has([aria-current])")
+    assert current.locator("time").inner_text() == "2026.12.31"
+    assert (
+        current.locator("a.edition-source")
+        .get_attribute("href")
+        .endswith("/tree/contest-kit-v1")
+    )
+    assert "✓" not in current.inner_text()
+    page.keyboard.press("Escape")
+    assert page.locator("#rows .model .effort").all_text_contents() == ["(high)"] * 8
+    assert page.locator("#rows .bot .effort").count() == 0
     for width in (320, 360, 390, 430, 740, 741, 768, 921, 1101, 1360):
         page.set_viewport_size({"width": width, "height": 940})
         assert page.evaluate("document.body.scrollWidth <= innerWidth"), width
@@ -30,6 +42,27 @@ def check_page(page):
             "document.querySelector('table').getBoundingClientRect().right <= "
             "document.querySelector('#ratings').getBoundingClientRect().right"
         ), width
+        assert page.evaluate(
+            "document.querySelector('nav').scrollWidth <= document.querySelector('nav').clientWidth"
+        )
+        if width in (320, 390, 940, 1360):
+            page.locator('[data-team="Astra"]').scroll_into_view_if_needed()
+            position = """() => {
+              const { x, y, width } = document.querySelector('#ratings').getBoundingClientRect();
+              return [x, y, width, scrollY]
+            }"""
+            before = page.evaluate(position)
+            page.click('[data-team="Astra"]')
+            assert page.evaluate(position) == before
+            assert page.evaluate(
+                "document.querySelector('#profile').getBoundingClientRect().right === innerWidth"
+            )
+            assert page.evaluate(
+                "document.querySelector('#profile').scrollWidth <= document.querySelector('#profile').clientWidth"
+            )
+            page.click("#closeProfile")
+            assert page.evaluate(position) == before
+            page.evaluate("scrollTo(0,0)")
         if width in (390, 1360):
             page.screenshot(path=OUT / f"preview-{width}.png", full_page=True)
 
@@ -44,7 +77,7 @@ def check_page(page):
                 if(Boolean((1<<i)&target)===add && button.getAttribute('aria-pressed')!==String(add)) button.click();
               });
               return Array.from(document.querySelectorAll("#rows tr"),row=>[
-                row.cells[1].innerText,row.cells[2].innerText.trim(),Number(row.cells[3].innerText)]);
+                row.querySelector('.team-title').innerText,row.cells[2].innerText.trim(),Number(row.cells[3].innerText)]);
             }""",
                 mask,
             )
@@ -121,19 +154,63 @@ def check_profiles(page):
     page.set_viewport_size({"width": 1280, "height": 900})
     page.click('[data-mode="2"]')
     profiles = page.evaluate("profiles")
+    # Observe the copy request without touching the host clipboard.
+    page.evaluate("""() => {
+      Object.defineProperty(navigator, "clipboard", {value: {
+        writeText: async text => { window.copied = text; }
+      }});
+    }""")
     for name in page.locator("#left option").all_text_contents():
         page.click(f'button[data-team="{name}"]')
         assert page.locator("#profile").is_visible()
         if name in profiles:
             item = profiles[name]
+            assert item["effort"] == "high"
+            assert page.locator("#profileTitle .effort").inner_text() == "(high)"
             assert item["date"] in page.locator("#bio").inner_text()
+            submission = page.locator(".submitted")
+            assert submission.locator(".status").inner_text() == "可复现"
+            assert (
+                submission.locator(".package small").inner_text()
+                == f"{item['versions'][0]['bytes'] / 1024:.1f} KiB"
+            )
+            submission.locator(".status").hover()
+            assert submission.get_by_role("tooltip").is_visible()
+            folder = f"{name}-{item['versions'][0]['id']}"
+            command = f"unzip {folder}.zip -d {folder} &&\nmake -C {folder}"
+            page.click("#copyBuild")
+            assert page.evaluate("window.copied") == command
+            assert page.locator("#copyBuild").inner_text() == "已复制"
+            if name == "Astra":
+                page.evaluate(
+                    "() => {navigator.clipboard.writeText = async () => {throw Error()}}"
+                )
+                page.click("#copyBuild")
+                assert page.evaluate("String(getSelection())") == command
+                page.evaluate(
+                    "() => {navigator.clipboard.writeText = async text => {window.copied=text}}"
+                )
+            for matched in (True, False):
+                n = sum(v["matched"] == matched for v in item["versions"][1:])
+                if not n:
+                    continue
+                badge = page.locator(
+                    "#history .status.verified"
+                    if matched
+                    else "#history .status:not(.verified)"
+                )
+                assert badge.count() == 1
+                badge.focus()
+                assert page.locator(
+                    "#" + badge.get_attribute("aria-describedby")
+                ).is_visible()
             assert item["harness"] in page.locator("#bio").inner_text()
             assert page.locator("#profile a[download]").count() == len(item["versions"])
             assert item["versions"][0]["submitted"] and item["versions"][0]["matched"]
             assert sum(v["submitted"] for v in item["versions"]) == 1
             for i, v in enumerate(item["versions"]):
                 file = f"{name}-{v['id']}.zip"
-                link = page.locator("#profile a[download]").nth(i)
+                link = page.locator(f'#profile a[download="{file}"]')
                 assert link.get_attribute("download") == file
                 path = KIT / "sources" / file
                 assert hashlib.sha256(path.read_bytes()).hexdigest() == v["sha256"]
@@ -228,7 +305,10 @@ def main():
     ):
         Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_port}{PREFIX}"
-        browser = p.chromium.launch(executable_path="/usr/bin/chromium")
+        browser = p.chromium.launch(
+            executable_path="/usr/bin/chromium",
+            ignore_default_args=["--hide-scrollbars"],
+        )
         page = browser.new_page()
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.set_default_timeout(4500)

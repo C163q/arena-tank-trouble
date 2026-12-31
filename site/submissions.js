@@ -8,40 +8,84 @@ let team;
 function download(name, version) {
   const file = name + "-" + version.id + ".zip";
   const href = $(file)?.textContent ?? "sources/" + file;
-  return `<a class="download" href="${href}" download="${file}">下载 ZIP ↓</a>`;
+  const size = (version.bytes / 1024).toFixed(1);
+  return `<div class="package">
+    <a class="download" href="${href}" download="${file}" aria-label="下载 ${file}">下载 ZIP ↓</a>
+    <small>${size} KiB</small>
+  </div>`;
+}
+
+function buildStatus(id, matched, description) {
+  const label = matched ? "可复现" : "通过接入检查";
+  return `<span class="verification">
+    <button class="status ${matched ? "verified" : ""}" type="button" aria-describedby="${id}">${label}</button>
+    <span role="tooltip" id="${id}">${description}</span>
+  </span>`;
+}
+
+function historyGroup(name, versions, matched) {
+  const description = matched
+    ? "用 GCC 16.2.1 重新编译后，生成的动态库与对应版本的原文件逐字节一致。"
+    : name === "Opus"
+      ? "早期源码搭配最终版头文件和构建脚本，可编译、可加载，缺少当时的动态库供核对。"
+      : "可以编译并由裁判加载，但生成的文件与留存的调试版动态库不同。";
+  return `<div class="history-group">
+    <h3>历史版本 <span class="quantity">${versions.length}</span>
+      ${buildStatus(matched ? "reproduced" : "checked", matched, description)}
+    </h3>
+    ${versions.map(v => `<div class="snapshot"><b>${v.id}</b>${download(name, v)}</div>`).join("")}
+  </div>`;
+}
+
+async function copyBuild(event) {
+  const button = event.currentTarget;
+  const command = $("command");
+  try {
+    await navigator.clipboard.writeText(command.textContent);
+    button.textContent = "已复制";
+  } catch {
+    // Local files and some browsers may not have clipboard permission.
+    if (!command.isConnected) return;
+    const selection = window.getSelection();
+    selection.selectAllChildren(command);
+    button.textContent = "已选中，请手动复制";
+  }
+  setTimeout(() => { button.textContent = "复制"; }, 2400);
 }
 
 function showSubmission(name, profile) {
   const [final, ...history] = profile.versions;
   const [minutes, seconds] = profile.duration.split(":");
+  const folder = name + "-" + final.id;
   $("bio").innerHTML = `<dl>
     <div><dt>开发日期</dt><dd>${profile.date}</dd></div>
     <div><dt>开发用时</dt><dd>${minutes} 分 ${seconds} 秒</dd></div>
     <div><dt>Harness</dt><dd>${profile.harness}</dd></div>
   </dl>`;
   $("archives").innerHTML = `<div class="submitted">
-    <div><b>正式提交 · ${final.id}</b><small>${final.main} · ${(final.bytes/1024).toFixed(1)} KiB</small></div>
+    <div>
+      <h3>正式提交 ${buildStatus("verifiedFinal", true, "用 GCC 16.2.1 重新编译这份源码，生成的动态库与实际参赛文件逐字节一致。")}</h3>
+      <code>${final.main}</code>
+    </div>
     ${download(name, final)}
   </div>
-  <p>本机重编译结果与正式参赛库逐字节一致。解压后运行 <code>make</code> 即可构建。</p>
+  <div class="build">
+    <div>在下载目录运行 <button id="copyBuild" aria-live="polite">复制</button></div>
+    <pre><code id="command">unzip ${folder}.zip <span>-d ${folder} &amp;&amp;</span>
+make -C ${folder}</code></pre>
+  </div>
   <details><summary>SHA-256 校验值</summary>
     参赛动态库<code class="hash">${profile.binary}</code>
     正式源码包<code class="hash">${final.sha256}</code>
   </details>`;
+  $("copyBuild").onclick = copyBuild;
   if (name === "Flash1017") {
     $("archives").insertAdjacentHTML("beforeend", "<p>赛后将 DBG 日志的本机路径改为相对路径。vAH 是提交版，后来保存的 vAI、vAJ 未参赛。</p>");
   }
-  $("history").innerHTML = `<h3>历史源码 · ${history.length} 份</h3>`;
-  if (!history.length) {
-    $("history").insertAdjacentHTML("beforeend", "<p>仅留存正式提交的策略源码。</p>");
-    return;
-  }
-  const text = name === "Opus" ? "早期快照搭配最终版头文件和构建脚本，未确认与当时二进制一致。"
-      : "仅收录留有源文件的版本。“原库一致”表示重编译后与该版本的动态库逐字节相同。";
-  $("history").insertAdjacentHTML("beforeend", `<p>${text}</p>` +
-    history.map(v => `<div class="snapshot">
-      <b>${v.id}</b><span>${v.matched ? "原库一致" : "通过接入检查"}</span>${download(name, v)}
-    </div>`).join(""));
+  $("history").innerHTML = [true, false].map(matched => {
+    const group = history.filter(v => v.matched === matched);
+    return group.length ? historyGroup(name, group, matched) : "";
+  }).join("");
 }
 
 function openProfile(button) {
@@ -49,7 +93,7 @@ function openProfile(button) {
   team = button.dataset.team;
   const row = boards[2][allMaps].find(s => s.name === team);
   const profile = profiles[team];
-  $("profileTitle").innerHTML = tank(team) + row.label;
+  $("profileTitle").innerHTML = teamLabel(row);
   $("code").open = false;
   $("filename").replaceChildren();
   $("code").hidden = !profile;
@@ -62,7 +106,7 @@ function openProfile(button) {
     $("bio").textContent = "题包内置 Bot，不参与模型开发计时。";
     $("archives").innerHTML = `<a class="download" href="${repository}/tree/${currentTag}/crates/${crate}">查看 ${currentTag} 源码 ↗</a>`;
   }
-  drawer.showModal();
+  showDialog(drawer);
   drawer.scrollTop = 0;
 }
 
@@ -106,5 +150,6 @@ $("rows").onclick = event => {
 };
 $("closeProfile").onclick = () => drawer.close();
 drawer.onclick = event => {
+  if (event.target.matches(".status")) event.target.focus({preventScroll:true});
   if (event.target === drawer && event.clientX < drawer.getBoundingClientRect().left) drawer.close();
 };

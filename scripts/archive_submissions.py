@@ -309,6 +309,7 @@ def export(base, root, out):
             date=f"{date[:4]}-{date[4:6]}-{date[6:]}",
             harness=harness,
             duration=duration,
+            effort="high",
             binary=roster[name]["sha256"],
             versions=[],
         )
