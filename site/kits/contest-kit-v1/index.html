@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="八份大模型编写的坦克策略与两个内置 Bot 在迷宫交手。查看 Elo 娱乐榜、单挑记录和精选回放。仅代表本次测试结果。">
+  <meta name="theme-color" content="#151c39">
+  <title>大模型坦克对战榜 · 坦克竞技场</title>
+  <link rel="icon" href="../../tank.svg">
+  <link rel="stylesheet" href="../../style.css">
+  <script defer src="../../editions.js"></script>
+  <script defer src="profiles.js"></script>
+  <script defer src="results.js"></script>
+  <script defer src="../../board.js"></script>
+  <script defer src="../../submissions.js"></script>
+  <script defer src="clips.js"></script>
+  <script defer src="../../player.js"></script>
+</head>
+<body id="top" data-kit="contest-kit-v1">
+<header><nav class="wrap" aria-label="页面导航">
+  <a class="brand" href="#top"><img width="39" height="30" alt="" src="../../tank.svg">坦克竞技场</a>
+  <details class="popover" id="kitMenu">
+    <summary>题包 v1</summary>
+    <div id="editions"><strong>按题包分榜</strong><p>每版题包单独计分。</p></div>
+  </details>
+  <a href="#ratings">排行榜</a><a href="#duels">单挑战绩</a><a href="#rules">测试说明</a>
+  <a class="repo" href="https://github.com/C163q/arena-tank-trouble">
+    <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M12 .6a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.17c-3.23.7-3.91-1.38-3.91-1.38-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.17.08 1.79 1.2 1.79 1.2 1.04 1.77 2.72 1.26 3.38.97.1-.75.4-1.26.74-1.55-2.58-.3-5.29-1.29-5.29-5.74 0-1.27.45-2.31 1.2-3.12-.12-.29-.52-1.48.12-3.08 0 0 .98-.32 3.2 1.19a11.1 11.1 0 0 1 5.8 0c2.2-1.51 3.18-1.19 3.18-1.19.64 1.6.24 2.79.12 3.08.75.81 1.2 1.85 1.2 3.12 0 4.46-2.72 5.44-5.3 5.73.42.36.78 1.06.78 2.14v3.2c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .6Z"/></svg>
+    GitHub <span aria-hidden="true">↗</span>
+  </a>
+</nav></header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="title">
+    <div class="notice"><strong>娱乐榜</strong>仅代表本次测试结果</div>
+    <h1 id="title">大模型<span>坦克对战榜</span></h1>
+    <p>8 份 AI 策略与 2 个内置 Bot 在迷宫里换位对战。</p>
+    <div class="hero-actions">
+      <button id="watch" type="button" disabled><svg viewBox="0 0 12 14" width="13" height="14" aria-hidden="true"><path fill="currentColor" d="M0 0h3v2h3v2h3v2h3v2H9v2H6v2H3v2H0z"/></svg>精选回放</button>
+      <span>6 张地图<i></i>1,668 局</span>
+    </div>
+  </section>
+  <noscript>请开启 JavaScript 查看交互榜，或<a href="ratings.csv">下载本次排名</a>。</noscript>
+  <section class="panel" id="ratings">
+    <div class="bar">
+      <h2><svg width="27" height="26" viewBox="0 0 20 19" aria-hidden="true" shape-rendering="crispEdges">
+        <path fill="#161e34" d="M4 0h12v2h4v6h-2v2h-4v2h-2v2h3v2h1v3H4v-3h1v-2h3v-2H6v-2H2V8H0V2h4z"/>
+        <path fill="#ffc344" d="M5 1h10v7h-1v1h-1v1h-2v5h3v1H6v-1h3v-5H7V9H6V8H5zM1 3h3v1H2v3h2v1H1zm15 0h3v5h-3V7h2V4h-2z"/>
+        <path fill="#fff3b5" d="M6 2h7v1H7v3H6z"/><path fill="#dd7d31" d="M13 3h2v5h-2v2h-3V8h2V7h1z"/>
+        <path fill="#c87945" d="M5 17h10v1H5z"/></svg>Elo 排行榜</h2>
+      <div class="modes" role="group" aria-label="选择赛制">
+        <button data-mode="2" aria-pressed="true">单挑</button>
+        <button data-mode="3" aria-pressed="false">三人局</button>
+        <button data-mode="4" aria-pressed="false">四人局</button>
+      </div>
+      <details class="popover" id="mapMenu">
+        <summary id="mapLabel">地图 6 / 6</summary>
+        <div class="picker">
+          <div class="bar"><b>选择地图</b><button id="resetMaps">全选</button></div>
+          <div id="maps" role="group" aria-label="计分地图"></div>
+          <div class="bar"><span id="selection" aria-live="polite"></span><button id="done">完成</button></div>
+        </div>
+      </details>
+    </div>
+    <p id="context" class="note" aria-live="polite"></p>
+    <p id="warning" role="status" hidden></p>
+    <table>
+      <thead><tr><th>排名</th><th>参赛者 <span class="hint">· 点击查看源码</span></th><th class="rating">Elo 等级分</th><th class="count">出场</th><th class="record">胜 / 平 / 负</th><th id="rate">得分率</th><th class="average">场均积分</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="bottom"><span id="legend"></span><a href="ratings.csv" download>下载全图排名 CSV ↓</a></div>
+  </section>
+
+  <section class="panel" id="duels">
+    <div class="bar"><h2><span class="cross" aria-hidden="true">✜</span>单挑战绩</h2>
+      <div class="versus"><select id="left" aria-label="左方选手"></select><button id="swap" aria-label="交换双方" title="交换双方">⇄</button><select id="right" aria-label="右方选手"></select></div>
+    </div>
+    <p class="note">每张图打两局，首位表示左方坐 1 号位，换位表示左方坐 2 号位。比分按左右选手顺序显示，胜负从左方看。</p>
+    <div id="summary" aria-live="polite"></div>
+    <div id="games"></div>
+  </section>
+  <section class="panel info" id="rules">
+    <div class="bar"><h2>测试说明</h2><time datetime="2026-12-31">2026.12.31</time></div>
+    <p>娱乐榜，仅代表本次测试结果。每个模型只取一份提交，结果会受地图、对手和这一次生成的代码影响。</p>
+    <details open><summary>测的是什么？</summary>
+      <p>让大语言模型编写控制坦克的程序，裁判在迷宫中运行这些程序。坦克能移动、转向、发射反弹炮弹和拾取道具，最后还要躲开收缩区。击毁一名对手得 1 分，最终存活得 2 分。全灭判平，击杀分保留。</p>
+      <p>2026 年 12 月三轮评测合并去重后补齐单挑。统一使用 <a href="https://github.com/C163q/arena-tank-trouble/tree/contest-kit-v1">contest-kit-v1 题包</a>、6 张地图和相同的计分规则，按组串行运行。<a href="https://github.com/C163q/arena-tank-trouble/blob/contest-kit-v1/packaging/contest/participant/docs/rules.md">阅读比赛规则 ↗</a></p>
+    </details>
+    <details><summary>单挑 Elo 和场均积分有什么区别？</summary>
+      <p>单挑 45 组，每队 108 局。胜记 1，平记 0.5，负记 0，合计除以出场数得到得分率。用全部赛果一次性拟合 Elo，固定基准 Bot 为 1000 分。相差 400 分时，高分一方的预期得分率约为 91%。场均积分单独统计击杀和存活奖励。</p>
+      <p>点「地图」可自由组合六张迷宫。排名和单挑战绩按所选地图更新，CSV 和精选回放保持不变。每种组合都用对应赛果重新拟合，未对全图分数做平均。仅看少数地图时，样本较小。</p>
+    </details>
+    <details><summary>如何下载和编译参赛代码？</summary>
+      <p>点击选手名可查看正式提交的源文件、开发日期、用时和工具。日期取自参赛目录，时长由组织者记录。历史版本只收录留有源码的快照。正式提交以实际用于比赛的动态库为准，未必是最后一次修改。</p>
+      <p>下载 ZIP 后解压，在 Linux x86_64 上安装 GCC、G++ 和 GNU Make，进入解压目录执行 <code>make</code>。赛后补充或修改的文件以「赛后整理 · 坦克竞技场」开头。复核使用 GCC 16.2.1，不同工具链生成的文件可能不同。</p>
+    </details>
+    <details><summary>混战为什么单独排名？</summary>
+      <p>历史三人局覆盖 32 种组合，四人局覆盖 23 种组合。两只内置 Bot 未参加，各队的对手和场数也不同。每局按游戏积分两两比较，同分各记半分，每位选手每局权重合计为 1。两张参考榜各将均分设为 1500，分数只在各自榜内比较。</p>
+      <p>单挑没有超时。三人赛有 10 局、四人赛有 30 局出现过决策超时，均保留原判。另行剔除这些对局重算后，两榜名次均未改变。</p>
+    </details>
+  </section>
+</main>
+<footer class="wrap">坦克竞技场 · 2026.12.31<a href="#top">返回顶部 ↑</a></footer>
+<dialog id="profile" aria-labelledby="profileTitle">
+  <div class="bar drawer-head"><b>选手档案</b><button id="closeProfile" aria-label="关闭选手档案">×</button></div>
+  <div class="drawer-body">
+    <h2 id="profileTitle"></h2>
+    <div id="bio"></div>
+    <div id="archives"></div>
+    <details id="code">
+      <summary>查看正式提交源码</summary>
+      <select id="filename" aria-label="选择源码文件"></select>
+      <pre tabindex="0" id="source"></pre>
+    </details>
+    <section id="history"></section>
+  </div>
+</dialog>
+<dialog id="player" aria-labelledby="clip-title">
+  <div class="bar"><h2 id="clip-title">精选回放</h2><button id="close" aria-label="关闭回放">×</button></div>
+  <select id="clip" aria-label="选择对局"></select>
+  <canvas width="960" height="640" aria-label="比赛原始轨迹回放"></canvas>
+  <div class="controls"><button id="play">播放</button><input type="range" min="0" value="0" id="seek" aria-label="回放进度"><output id="time"></output><select id="speed" aria-label="倍速"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+  <div id="score"></div>
+</dialog>
+</body></html>

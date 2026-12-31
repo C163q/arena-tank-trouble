@@ -42,17 +42,37 @@ python3 scripts/league.py --runner target/release/arena-runner \
 
 ## 娱乐榜
 
-在本地用浏览器打开 [site/index.html](../../site/index.html)，无需启动服务器。2026 年 12 月的榜单包含 540 局单挑、576 局三人赛和 552 局四人赛。页面下方的「测试说明」列出 Elo 的计算方法和样本限制。联赛脚本仍按场均积分排名。
+用浏览器打开 [site/index.html](../../site/index.html) 进入最新题包榜。每个题包的固定链接使用自己的目录，例如 [contest-kit-v1](../../site/kits/contest-kit-v1/index.html)。页面下方的「测试说明」列出 Elo 算法和样本限制。联赛脚本仍按场均积分排名。
 
-仓库已包含网页需要的数据。若本机保留了本轮评测的 `ratings.json`、`games.json` 和对应的逐步记录，可在仓库根目录重新导出。
+### 版本与数据
+
+[题包目录](../../site/editions.js)的第一项是默认榜。升级时，为实际生成题包的提交创建新标签，并在 `site/kits/<标签>/` 中单独放置页面、赛果、回放、档案和源码。登记新版本时保留旧目录和旧标签，核对页面的 `data-kit`、规则链接、参赛者、日期及计分说明。页面只读取同目录的数据。站点根目录的备用链接也应指向当前版本。
+
+v1 收录 540 局单挑、576 局三人赛和 552 局四人赛。[导出脚本](../../scripts/export_leaderboard.py)为六张图的 63 种非空组合预先拟合各赛制的分数，并核对原始全图和逐次删图榜。仅选图 4 的单挑结果无法拟合有限的 Elo，页面留空等级分，改按得分率排序。地图选项同时影响单挑战绩，CSV 和精选回放保持全图版本。
+
+点击选手名可查看正式源码和下载各版 ZIP。历史快照需要留有源文件，只有动态库的版本未收录。[源码整理脚本](../../scripts/archive_submissions.py)在解压后用 Bubblewrap 分别运行 `make` 和原题包接入检查，再比较动态库 SHA-256。每份正式提交都应与原库一致。历史版的比对结果见选手档案。压缩包与浏览器预览文件直接存入 Git，不需要 Git LFS。
+
+### 本地预览与导出
+
+仓库已包含网页数据。可在仓库根目录生成独立 HTML，文件位于 `dist/arena-tank-trouble-contest-kit-v1.html`。安装 Python Playwright 和 Chromium 后可验证项目子路径和离线版。
+
+```sh
+python3 scripts/bundle_leaderboard.py
+python3 tests/leaderboard_browser.py --bundle
+```
+
+如需重新导出 v1，保留本轮 `runs/2026-12-31-elo/`、其引用的逐步记录和八个带日期的参赛目录。第二条命令会编译并运行参赛代码，需要 Linux x86_64、Bubblewrap、Make 和相同版本的 GCC、G++（本次为 16.2.1）。仅在隔离的测评环境中运行。换题包时需更新导出脚本中的阵容、版本和回放选择。
 
 ```sh
 python3 scripts/export_leaderboard.py runs/2026-12-31-elo
+python3 scripts/archive_submissions.py runs/2026-12-31-elo ~/Program/workspace/contest/tank-trouble
 ```
 
-导出脚本针对本轮 10 队和 6 张地图，提取排名、单挑比分和三场精选回放。回放只保留墙体、逐步位置、朝向与结算信息。换一批比赛时需同步核对阵容、地图、回放选择和页面说明。安装 Python Playwright 和 Chromium 后，可运行 `python3 tests/leaderboard_browser.py` 检查离线加载、项目子路径、榜单筛选和回放。
+### 发布
 
-需要公开展示时，将本地提交推送到 GitHub 的 `main` 分支，在仓库的 Settings → Pages 中把 Source 选为 GitHub Actions，再到 Actions → Publish leaderboard 选择 `main` 并点击 Run workflow。该[工作流](../../.github/workflows/pages.yml)仅手动运行，将 `site/` 中的文件发布到项目站点。发布前检查该目录，避免加入参赛库、日志或本地路径。[GitHub Pages 发布源设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+公开仓库中的源码包随 Git 提交一同公开。推送前核对 `site/` 中的文件，避免加入动态库、日志或本地路径。标签需单独推送，例如 `git push origin refs/tags/contest-kit-v1`。网页链接使用该标签定位对应的题包源码和规则。
+
+需要公开展示时，将本地提交推送到 GitHub 的 `main` 分支，在仓库的 Settings → Pages 中把 Source 选为 GitHub Actions，再到 Actions → Publish leaderboard 选择 `main` 并点击 Run workflow。该[工作流](../../.github/workflows/pages.yml)仅手动运行，将 `site/` 中的文件发布到项目站点。[GitHub Pages 发布源设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
 ## 验证
 

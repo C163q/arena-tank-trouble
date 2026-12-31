@@ -17,7 +17,7 @@ a:hover {text-decoration:underline;text-underline-offset:4px}
 header {background:var(--paper);border-bottom:2px solid var(--ink)}
 nav,.brand,.repo,.notice,.hero-actions,.bar,h2,.modes,.bottom,footer,.versus,.controls,#score,#watch {display:flex;align-items:center}
 nav {height:70px;gap:32px;font-weight:650}
-.brand {font-size:21px;gap:10px;font-weight:900;letter-spacing:.02em;margin-right:auto}
+.brand {font-size:21px;gap:10px;font-weight:900;letter-spacing:.02em}
 .brand:hover,.repo:hover {text-decoration:none}
 .repo {gap:8px;border:1.5px solid;border-radius:7px;padding:6px 13px;font:700 14px/1.5 system-ui}
 .repo:hover {background:#f0f4ed}
@@ -49,7 +49,6 @@ h1 span {color:#ffdb76}
 .modes button {background:transparent;border:1px solid transparent;padding:4px 18px;border-radius:6px}
 .modes button:hover {background:white}
 .modes button[aria-pressed=true] {background:var(--ink);color:white}
-#maps {padding:7px 10px}
 .note,.bottom,footer,.info time {color:var(--muted);font-size:14px}
 .note {margin:7px 0 18px}
 table {width:100%;border-collapse:collapse;white-space:nowrap;text-align:right}
@@ -97,7 +96,7 @@ article .win {color:#007353}
 article .loss {color:#b04123}
 .info {padding-bottom:10px}
 .info p {margin:13px 0 18px;color:#4e5768}
-details {border-top:1px solid var(--line)}
+.info details {border-top:1px solid var(--line)}
 summary {cursor:pointer;font-weight:700;padding:13px 0}
 .info details p {margin-top:0}
 footer {padding:0 0 28px;justify-content:space-between}
@@ -148,7 +147,6 @@ html:has(dialog[open]) {overflow:hidden}
   .bar {gap:12px}
   .modes {order:3;width:100%}
   .modes button {flex:1;padding-inline:4px}
-  #maps {margin-left:auto;font-size:13px}
   .note {font-size:13px;margin:10px 0 12px}
   td,th {padding:8px 5px;font-size:13px}
   td {height:50px}
@@ -179,4 +177,91 @@ html:has(dialog[open]) {overflow:hidden}
   .hero {padding-inline:13px}
   .hero-actions span {font-size:12px}
   #summary b {font-size:12px}
+}
+
+/* Keep the version switch above all three formats. */
+#ratings {overflow:visible}
+.popover {position:relative;z-index:3;font-size:14px}
+.popover summary {display:flex;align-items:center;gap:10px;padding:7px 11px;border:1px solid #aeb6be;border-radius:7px;list-style:none}
+.popover summary::-webkit-details-marker {display:none}
+.popover summary::after {content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.popover[open] summary,.popover summary:hover {border-color:var(--ink);background:#f2f4ee}
+.popover[open] summary::after {transform:translateY(2px) rotate(225deg)}
+.popover>div {position:absolute;top:calc(100% + 8px);right:0;border:2px solid var(--ink);border-radius:11px;background:var(--paper);box-shadow:0 4px var(--ink),0 12px 36px #11182f26}
+#kitMenu {margin-right:auto;margin-left:-14px;z-index:4}
+#kitMenu summary {font-size:13px;color:#145f50;background:#e0f5e9;padding:4px 9px;border-color:#a1c9b6}
+#editions {width:225px;left:0;padding:13px}
+#editions p {font-size:13px;margin:3px 0 10px;color:var(--muted);font-weight:450}
+#editions a {display:block;padding:7px 10px;border-radius:6px}
+#editions a[aria-current] {background:#e0f5e9;color:#145f50}
+.picker {width:min(384px,85vw);padding:16px}
+.picker .bar {justify-content:space-between;gap:6px}
+.picker .bar span {color:var(--muted);font-size:13px}
+#maps {display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+#maps button {position:relative;border:2px solid #d8dcd9;padding:7px 7px 5px;font-size:13px;color:var(--muted)}
+#maps button[aria-pressed=true] {border-color:#138365;color:#0a6450;background:#ddf7eb}
+#maps button:hover {border-color:var(--ink)}
+#maps button[aria-pressed=true]::after {content:"✓";position:absolute;bottom:6px;right:6px;color:#0a6450}
+#maps svg {display:block;width:100%;margin-bottom:6px}
+#done {color:white;background:var(--ink)}
+#resetMaps {font-size:13px;padding:3px 9px}
+#resetMaps:disabled {cursor:default;opacity:.5}
+#warning {background:#fff0bf;padding:8px 12px;font-size:14px;margin:-4px 0 12px;border-radius:6px}
+.hint {font-weight:400}
+#rows tr {cursor:pointer}
+button.name {border:0;padding:4px 0;background:none;text-align:left}
+button.name::after {content:"›";color:#778392;font:18px/1 system-ui}
+#rows tr:hover .name {color:#076b58}
+#games {grid-template-columns:repeat(auto-fit,minmax(min(144px,100%),1fr))}
+
+/* A native modal handles keyboard focus, Escape, and the background. */
+#profile {margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(540px,100%);max-width:100%;border:0;border-radius:0;padding:0;box-shadow:-8px 0 40px #10193140}
+.drawer-head {background:var(--ink);padding:14px 24px;color:white;justify-content:space-between;position:sticky;top:0;z-index:1}
+#closeProfile {color:inherit;background:none;border:1px solid #8793ae;font-size:21px;width:34px;height:34px;padding:0}
+.drawer-body {padding:24px}
+#profileTitle {margin-bottom:20px}
+#profileTitle svg {width:44px;flex:none}
+#profile dl {display:flex;flex-wrap:wrap;gap:16px 22px;justify-content:space-between}
+#profile dd {margin:3px 0;font-size:15px;font-weight:700}
+#profile dt,#profile small,#profile p,#bio,.snapshot span {color:var(--muted);font-size:13px}
+#archives {margin:20px 0 8px;font-size:13px}
+.submitted,.snapshot {display:flex;align-items:center;gap:12px}
+.submitted {justify-content:space-between;flex-wrap:wrap;padding:16px;background:#dbf7e9;border:2px solid #16745f;border-radius:10px;margin-bottom:12px}
+.submitted b {font-size:16px;color:#125944}
+.submitted small {display:block;margin-top:4px}
+#profile .download {display:inline-block;padding:7px 12px;background:var(--ink);color:white;border-radius:6px;font-size:13px;font-weight:700;white-space:nowrap}
+#profile .download:hover {background:#095e50;text-decoration:none}
+.hash {display:block;overflow-wrap:anywhere;color:var(--muted);margin:4px 0 9px}
+#code,#history {border-top:1px solid var(--line)}
+#code summary {color:#076b58}
+#filename {width:100%}
+#source {max-height:55vh;overflow:auto;background:var(--ink);color:#efffff;border-radius:8px;padding:14px;font:13px/1.65 ui-monospace,monospace;tab-size:4}
+#history h3 {margin:16px 0 6px;font-size:16px}
+#history p {margin-bottom:10px}
+.snapshot {padding:11px 0;border-top:1px solid var(--line)}
+#profile .snapshot .download {margin-left:auto;background:#ecf1ee;color:var(--ink)}
+#profile .snapshot .download:hover {background:#d4ebe1}
+@media(max-width:920px) {
+  #kitMenu {margin-left:-5px}
+  .hint {display:none}
+}
+@media(max-width:740px) {
+  nav {gap:12px}
+  #kitMenu {margin-left:0}
+  #editions {left:auto;right:-40px}
+  #mapMenu {margin-left:auto}
+  #mapLabel {font-size:13px}
+  #games {grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+  .drawer-body {padding:18px}
+  #profile dl {gap:10px}
+  .picker {padding:10px}
+  #maps {gap:5px}
+  #maps button {padding:5px 4px}
+}
+@media(max-width:390px) {
+  nav {gap:6px}
+  .repo span {display:none}
+  .repo {padding:5px 6px}
+  .brand {font-size:16px}
+  #maps button[aria-pressed=true]::after {right:3px}
 }

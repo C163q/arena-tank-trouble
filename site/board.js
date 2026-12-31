@@ -6,7 +6,11 @@ const colors = {
   Sol: "#fbc34c", Hydrogen: "#5ad5e1", Challenge: "#ed6578", Baseline: "#95a0b4",
   Flash1214: "#6489ef", Flash1017: "#8e9bf5"
 };
+if (results.tag !== currentTag) throw new Error("题包与榜单版本不一致");
 const boards = results.boards;
+const allMaps = (1 << results.maps.length) - 1;
+let mask = allMaps;
+const selected = index => Boolean(mask & (1 << index));
 let mode = 2;
 
 function tank(name) {
@@ -32,9 +36,12 @@ function rankBadge(rank) {
 }
 
 function drawBoard() {
-  const skip = Number($("maps").value);
-  const rows = boards[mode][skip];
-  const maps = skip ? 5 : 6;
+  const rows = boards[mode][mask];
+  const maps = results.maps.filter((_, i) => selected(i)).length;
+  const finite = rows[0].elo !== null;
+  const scale = Math.max(2000, rows[0].elo);
+  $("warning").hidden = finite;
+  $("warning").textContent = finite ? "" : "仅选图 4 时，Astra 全胜，两版 Flash 对其他队全败，无法拟合有限的 Elo。本表按得分率排名。";
   const games = rows.reduce((sum, row) => sum + row.played, 0) / mode;
   const duel = mode === 2;
   $("context").textContent = duel
@@ -55,9 +62,9 @@ function drawBoard() {
     const isBot = s.name === "Baseline" || s.name === "Challenge";
     return `<tr class="${isBot ? "bot" : "model"}">
       <td>${rankBadge(s.rank)}</td>
-      <td><div class="name">${tank(s.name)}${s.label}</div></td>
-      <td class="rating"><div><strong>${Math.round(s.elo)}</strong>
-        <span class="track"><i style="width:${s.elo / 20}%"></i></span></div></td>
+      <td><button class="name" data-team="${s.name}" aria-haspopup="dialog">${tank(s.name)}${s.label}</button></td>
+      <td class="rating"><div><strong>${finite ? Math.round(s.elo) : "—"}</strong>
+        ${finite ? `<span class="track"><i style="width:${100 * s.elo / scale}%"></i></span>` : ""}</div></td>
       <td class="count">${s.played}</td><td class="record">${record}</td>
       <td>${(Math.round(rate * 1000) / 10).toFixed(1)}%</td>
       <td class="average">${(Math.round(s.avg * 1000) / 1000).toFixed(3)}</td>
@@ -67,9 +74,11 @@ function drawBoard() {
 
 function drawPair() {
   const a = $("left").value, b = $("right").value;
-  const games = results.duels.filter(([, x, y]) => (x === a && y === b) || (x === b && y === a));
+  const games = results.duels.filter(([map, x, y]) => selected(map-1) &&
+    ((x === a && y === b) || (x === b && y === a)));
   let wins = 0, losses = 0;
-  $("games").innerHTML = Array.from({length: 6}, (_, i) => {
+  $("games").innerHTML = results.maps.map((_, i) => {
+    if (!selected(i)) return "";
     const matches = games.filter(([map]) => map === i + 1).sort((x, y) => Number(x[1] !== a) - Number(y[1] !== a));
     const scores = matches.map(([, first, , p, q, w, l]) => {
       const reversed = first !== a;
@@ -83,18 +92,57 @@ function drawPair() {
     });
     return `<article><h3>地图 ${i + 1}</h3>${scores.join("")}</article>`;
   }).join("");
-  $("summary").innerHTML = `<b>${a}</b><div><strong>${wins} / ${12-wins-losses} / ${losses}</strong>
+  $("summary").innerHTML = `<b>${a}</b><div><strong>${wins} / ${games.length-wins-losses} / ${losses}</strong>
     <small>左方胜 / 平 / 负</small></div><b>${b}</b>`;
 }
 
-for (let i = 1; i <= 6; i++) $("maps").add(new Option("去掉地图 " + i, i));
-$("maps").onchange = drawBoard;
+function updateMaps() {
+  const total = results.maps.filter((_, i) => selected(i)).length;
+  $("mapLabel").textContent = `地图 ${total} / ${results.maps.length}`;
+  $("selection").textContent = total === 1 ? "至少保留一张地图" : `已选 ${total} 张，实时更新`;
+  $("resetMaps").disabled = mask === allMaps;
+  document.querySelectorAll("[data-map]").forEach(button => {
+    const i = Number(button.dataset.map);
+    button.setAttribute("aria-pressed", selected(i));
+    button.setAttribute("aria-disabled", selected(i) && total === 1);
+  });
+  drawBoard();
+  drawPair();
+}
+
+for (const [i, maze] of results.maps.entries()) {
+  const walls = maze.walls.map(([x, y, u, v]) => `M${x} ${y}L${u} ${v}`).join("");
+  const button = document.createElement("button");
+  button.dataset.map = i;
+  button.innerHTML = `<svg aria-hidden="true" viewBox="-.15 -.15 ${maze.width+.3} ${maze.height+.3}">
+    <path d="${walls}" stroke="currentColor" stroke-width=".18" stroke-linecap="square"/></svg>图 ${i+1}`;
+  button.onclick = () => {
+    const next = mask ^ (1 << i);
+    if (!next) return;
+    mask = next;
+    updateMaps();
+  };
+  $("maps").append(button);
+}
+$("resetMaps").onclick = () => { mask = allMaps; updateMaps(); };
+for (const popup of document.querySelectorAll(".popover")) {
+  document.addEventListener("click", event => {
+    if (!popup.contains(event.target)) popup.open = false;
+  });
+  popup.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      popup.open = false;
+      popup.querySelector("summary").focus();
+    }
+  });
+}
+$("done").onclick = () => { $("mapMenu").open = false; $("mapLabel").focus(); };
 document.querySelectorAll("[data-mode]").forEach(button => {
   button.onclick = () => { mode = Number(button.dataset.mode); drawBoard(); };
 });
 const selectors = [$("left"), $("right")];
 selectors.forEach((select, i) => {
-  boards[2][0].forEach(s => select.add(new Option(s.name, s.name)));
+  boards[2][allMaps].forEach(s => select.add(new Option(s.name, s.name)));
   select.selectedIndex = i;
   select.onchange = () => {
     if (selectors[1-i].value === select.value) selectors[1-i].value = select.dataset.last;
@@ -108,5 +156,4 @@ $("swap").onclick = () => {
   [a.value, b.value] = [b.value, a.value];
   a.onchange();
 };
-drawBoard();
-drawPair();
+updateMaps();

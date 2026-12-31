@@ -1,6 +1,13 @@
 """Exercise the static leaderboard offline and under a project Pages URL."""
 
 import csv
+from base64 import b64decode
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import mimetypes
+from threading import Thread
+import hashlib
+import sys
+from zipfile import ZipFile
 from collections import Counter
 from pathlib import Path
 
@@ -9,7 +16,8 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
 OUT = ROOT / ".tmp/results-pages"
-PREFIX = "https://c163q.github.io/arena-tank-trouble/"
+KIT = SITE / "kits/contest-kit-v1"
+PREFIX = "/arena-tank-trouble/"
 
 
 def check_page(page):
@@ -27,20 +35,40 @@ def check_page(page):
 
     for k in (2, 3, 4):
         page.locator(f'[data-mode="{k}"]').click()
-        for skip in range(7):
-            page.select_option("#maps", str(skip))
-            rows = page.locator("#rows tr").evaluate_all(
-                "rows=>rows.map(row=>[row.cells[1].innerText, Number(row.cells[2].textContent), "
-                "Number(row.cells[3].textContent)])"
+        page.click("#mapLabel")
+        for mask in range(1, 64):
+            actual = page.evaluate(
+                """target=>{
+              const buttons=Array.from(document.querySelectorAll("[data-map]"));
+              for (const add of [true,false]) buttons.forEach((button,i)=>{
+                if(Boolean((1<<i)&target)===add && button.getAttribute('aria-pressed')!==String(add)) button.click();
+              });
+              return Array.from(document.querySelectorAll("#rows tr"),row=>[
+                row.cells[1].innerText,row.cells[2].innerText.trim(),Number(row.cells[3].innerText)]);
+            }""",
+                mask,
             )
-            board = page.evaluate(f"results.boards[{k}][{skip}]")
-            assert rows == [
-                [s["label"], int(s["elo"] + 0.5), s["played"]] for s in board
+            board = page.evaluate(f"results.boards[{k}][{mask}]")
+            assert actual == [
+                [
+                    r["label"],
+                    str(int(r["elo"] + 0.5)) if r["elo"] is not None else "—",
+                    r["played"],
+                ]
+                for r in board
             ]
-            assert sum(s["played"] for s in board) == k * {2: 90, 3: 96, 4: 92}[k] * (
-                5 if skip else 6
+            assert (
+                sum(r["played"] for r in board)
+                == k * {2: 90, 3: 96, 4: 92}[k] * mask.bit_count()
             )
-        page.select_option("#maps", "0")
+            assert page.locator("#games article").count() == mask.bit_count()
+            assert page.locator("#warning").is_visible() == (mask == 8 and k == 2)
+            if mask == 1:
+                page.evaluate('document.querySelector("[data-map]").click()')
+                assert page.locator('[aria-pressed="true"][data-map]').count() == 1
+        page.click("[data-map='2']")
+        page.click("#resetMaps")
+        page.click("#done")
         page.click("#watch")
         assert page.locator("#clip").input_value() == str(k - 2)
         page.wait_for_function("Number(document.querySelector('#seek').value)>0")
@@ -54,7 +82,7 @@ def check_page(page):
         if k == 4:
             page.screenshot(path=OUT / "playback.png")
         page.keyboard.press("Escape")
-        assert not page.locator("dialog").is_visible()
+        assert not page.locator("#player").is_visible()
 
     duels = page.evaluate("results.duels")
     assert len(duels) == 540
@@ -83,62 +111,149 @@ def check_page(page):
     page.click("#watch")
     page.select_option("#clip", "0")
     assert page.evaluate(
-        "document.querySelector('dialog').scrollWidth <= "
-        "document.querySelector('dialog').clientWidth"
+        "document.querySelector('#player').scrollWidth <= "
+        "document.querySelector('#player').clientWidth"
     )
     page.click("#close")
+
+
+def check_profiles(page):
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.click('[data-mode="2"]')
+    profiles = page.evaluate("profiles")
+    for name in page.locator("#left option").all_text_contents():
+        page.click(f'button[data-team="{name}"]')
+        assert page.locator("#profile").is_visible()
+        if name in profiles:
+            item = profiles[name]
+            assert item["date"] in page.locator("#bio").inner_text()
+            assert item["harness"] in page.locator("#bio").inner_text()
+            assert page.locator("#profile a[download]").count() == len(item["versions"])
+            assert item["versions"][0]["submitted"] and item["versions"][0]["matched"]
+            assert sum(v["submitted"] for v in item["versions"]) == 1
+            for i, v in enumerate(item["versions"]):
+                file = f"{name}-{v['id']}.zip"
+                link = page.locator("#profile a[download]").nth(i)
+                assert link.get_attribute("download") == file
+                path = KIT / "sources" / file
+                assert hashlib.sha256(path.read_bytes()).hexdigest() == v["sha256"]
+                with ZipFile(path) as z:
+                    assert not z.testzip()
+                    assert {"Makefile", "include/arena_bot.h", v["main"]}.issubset(
+                        z.namelist()
+                    )
+                    for member in z.namelist():
+                        assert member.endswith(
+                            (".cpp", ".c", ".h", ".hpp", ".sh", ".map")
+                        ) or member in ("LICENSE", "BUILD.txt", "Makefile")
+                        assert b"/home/" not in z.read(member)
+                    href = link.get_attribute("href")
+                    if href.startswith("data:"):
+                        content = b64decode(href.split(",", 1)[1])
+                    else:
+                        content = page.request.get(link.evaluate("a=>a.href")).body()
+                    assert content == path.read_bytes()
+                    if not i:
+                        with page.expect_download() as download:
+                            link.click()
+                        assert download.value.path().read_bytes() == content
+                        page.click("#code summary")
+                        page.wait_for_selector("#filename option", state="attached")
+                        for fn in page.locator("#filename option").all_text_contents():
+                            page.select_option("#filename", fn)
+                            assert (
+                                page.locator("#source").text_content()
+                                == z.read(fn).decode()
+                            )
+        else:
+            assert "contest-kit-v1/crates/" in page.locator(
+                "#archives a"
+            ).get_attribute("href")
+        page.keyboard.press("Escape")
+        assert not page.locator("#profile").is_visible()
+    assert sum(len(p["versions"]) for p in profiles.values()) == 59
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     errors = []
 
-    def serve(route):
-        url = route.request.url
-        if url == PREFIX:
-            return route.fulfill(path=SITE / "index.html")
-        if url.startswith(PREFIX) and url[len(PREFIX) :] in assets:
-            return route.fulfill(path=SITE / url[len(PREFIX) :])
-        errors.append(url)
-        route.abort()
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
 
-    assets = {p.name for p in SITE.iterdir()}
+        def do_GET(self):
+            file = self.path.removeprefix(PREFIX) or "index.html"
+            if not self.path.startswith(PREFIX) or file not in assets:
+                self.send_error(404)
+                return
+            data = (SITE / file).read_bytes()
+            self.send_response(200)
+            self.send_header(
+                "Content-Type",
+                mimetypes.guess_type(file)[0] or "application/octet-stream",
+            )
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+    assets = {p.relative_to(SITE).as_posix() for p in SITE.rglob("*") if p.is_file()}
     assert (
         len(
             list(
                 csv.DictReader(
-                    (SITE / "ratings.csv").read_text(encoding="utf-8-sig").splitlines()
+                    (KIT / "ratings.csv").read_text(encoding="utf-8-sig").splitlines()
                 )
             )
         )
         == 26
     )
-    for p in SITE.iterdir():
-        assert not p.is_symlink() and p.suffix in (
+    for f in assets:
+        path = SITE / f
+        assert not path.is_symlink() and path.suffix in {
             ".js",
-            ".css",
-            ".html",
             ".csv",
             ".svg",
-        )
-        assert all(
-            s not in p.read_text()
-            for s in ("/home/", "libteam.so", "runs/", "../", ".tmp/")
-        ), p
-    with sync_playwright() as p:
+            ".css",
+            ".html",
+            ".zip",
+        }
+        if path.suffix != ".zip":
+            assert all(
+                s not in path.read_text() for s in ("/home/", "runs/", ".tmp/")
+            ), f
+    with (
+        ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server,
+        sync_playwright() as p,
+    ):
+        Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_port}{PREFIX}"
         browser = p.chromium.launch(executable_path="/usr/bin/chromium")
         page = browser.new_page()
         page.on("pageerror", lambda exc: errors.append(str(exc)))
+        page.set_default_timeout(4500)
         page.goto((SITE / "index.html").as_uri())
+        page.wait_for_selector("#rows tr")
         assert page.locator("#rows tr").count() == 10
         assert page.locator("#watch").is_enabled()
-        page.route("**/*", serve)
-        page.goto(PREFIX)
+        page.goto(url)
+        page.wait_for_selector("#rows tr")
+        assert page.url == url + "kits/contest-kit-v1/index.html"
         check_page(page)
+        check_profiles(page)
+        if "--bundle" in sys.argv:
+            page.context.set_offline(True)
+            server.shutdown()
+            page.goto((ROOT / "dist/arena-tank-trouble-contest-kit-v1.html").as_uri())
+            check_page(page)
+            check_profiles(page)
+            with page.expect_download() as dl:
+                page.locator(".bottom a[download]").click()
+            assert dl.value.path().read_bytes() == (KIT / "ratings.csv").read_bytes()
         assert not errors, errors
         browser.close()
     print(
-        "Verified offline loading, project subpath, 21 boards, 90 pairings and 3 replays."
+        "Verified offline loading, project subpath, 189 boards, 90 pairings, 59 archives and 3 replays."
     )
 
 
