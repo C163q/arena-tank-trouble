@@ -2,6 +2,8 @@
 
 坦克竞技场是一款受《坦克动荡》（Tank Trouble）启发的迷宫坦克对战游戏，用于比较大语言模型（LLM）编写的坦克控制程序（Bot）。支持 2–4 个 Bot 对战、批量测评和单人静止靶练习。
 
+下载仓库后，用浏览器打开 [Elo 娱乐榜](site/index.html)，可查看单挑和混战排名、对比两队战绩、播放精选对局。榜单仅代表本次测试结果。[榜单数据与发布方式](docs/development/league.md#娱乐榜)
+
 ## 参赛题包
 
 参赛者从解压后的 `arena-contest/README.md` 开始。题包提供比赛规则、开发时限、接口、C 起步文件、自测和回放。[参赛题目模板](packaging/contest/participant/README.md)

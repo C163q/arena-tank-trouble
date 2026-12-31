@@ -40,6 +40,20 @@ python3 scripts/league.py --runner target/release/arena-runner \
 
 每个成功结束的 `match-NNNN/` 包含独立回放、可导入的 JSON 和逐步文本。任一局的 `replay.json` 或 `timeline.jsonl` 可拖入项目根目录的通用播放器。[通用播放器](../../viewer.html) · [回放格式](bot-match.md#逐步文本与通用播放器)
 
+## 娱乐榜
+
+在本地用浏览器打开 [site/index.html](../../site/index.html)，无需启动服务器。2026 年 12 月的榜单包含 540 局单挑、576 局三人赛和 552 局四人赛。页面下方的「测试说明」列出 Elo 的计算方法和样本限制。联赛脚本仍按场均积分排名。
+
+仓库已包含网页需要的数据。若本机保留了本轮评测的 `ratings.json`、`games.json` 和对应的逐步记录，可在仓库根目录重新导出。
+
+```sh
+python3 scripts/export_leaderboard.py runs/2026-12-31-elo
+```
+
+导出脚本针对本轮 10 队和 6 张地图，提取排名、单挑比分和三场精选回放。回放只保留墙体、逐步位置、朝向与结算信息。换一批比赛时需同步核对阵容、地图、回放选择和页面说明。安装 Python Playwright 和 Chromium 后，可运行 `python3 tests/leaderboard_browser.py` 检查离线加载、项目子路径、榜单筛选和回放。
+
+需要公开展示时，将本地提交推送到 GitHub 的 `main` 分支，在仓库的 Settings → Pages 中把 Source 选为 GitHub Actions，再到 Actions → Publish leaderboard 选择 `main` 并点击 Run workflow。该[工作流](../../.github/workflows/pages.yml)仅手动运行，将 `site/` 中的文件发布到项目站点。发布前检查该目录，避免加入参赛库、日志或本地路径。[GitHub Pages 发布源设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
 ## 验证
 
 在 Linux 上构建裁判后运行下列命令。脚本用本机 C 编译器生成测试 Bot，覆盖同名库、换位、并行执行、失败场次和中断时关闭 Bot 进程组，并写出可查看的汇总。[批量测评集成测试](../../tests/league_integration.py)

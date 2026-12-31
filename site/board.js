@@ -1,0 +1,112 @@
+"use strict";
+
+const $ = id => document.getElementById(id);
+const colors = {
+  Astra: "#52d5a0", Opus: "#ff8762", Helium: "#69aafa", Neon: "#bb93ee",
+  Sol: "#fbc34c", Hydrogen: "#5ad5e1", Challenge: "#ed6578", Baseline: "#95a0b4",
+  Flash1214: "#6489ef", Flash1017: "#8e9bf5"
+};
+const boards = results.boards;
+let mode = 2;
+
+function tank(name) {
+  return `<svg viewBox="0 0 24 16" shape-rendering="crispEdges" aria-hidden="true">
+    <path fill="#17203b" d="M2 7h2V2h3V0h7v2h2v2h6V3h2v5h-6v1h2v5h-2v2H2v-2H0V9h2z"/>
+    <path fill="${colors[name]}" d="M5 3h3V1h5v2h2v4H5zM3 8h14v2H3zM16 5h7v1h-7z"/>
+    <path fill="white" opacity=".7" d="M8 1h5v1H8zM5 3h3v1H5zM3 8h8v1H3z"/>
+    <path fill="#131c33" d="M10 3h3v2h-3z"/>
+    <path fill="#8790a4" d="M2 11h16v3H2z"/>
+    <path fill="#242e44" d="M4 12h2v2H4zm5 0h2v2H9zm5 0h2v2h-2z"/>
+  </svg>`;
+}
+
+function rankBadge(rank) {
+  if (rank > 3) return rank;
+  const metal = ["", "#ffd14b", "#c5d5e4", "#ed9a65"][rank];
+  return `<svg viewBox="0 0 22 26" class="medal" aria-label="第 ${rank} 名" role="img">
+    <path fill="#e86550" stroke="#171f37" stroke-width="1.4" d="M6 15h10l3 10-5-2-3 2-3-2-5 2z"/>
+    <path fill="${metal}" stroke="#171f37" stroke-width="1.4" d="M6 1h10v2h3v3h2v9h-2v2h-3v2H6v-2H3v-2H1V6h2V3h3z"/>
+    <path d="M4 9V6h2V4h5" fill="none" stroke="#fff" stroke-width="1.6"/>
+    <text x="11" y="15" font-size="13" fill="#171f37" font-weight="900" text-anchor="middle">${rank}</text>
+  </svg>`;
+}
+
+function drawBoard() {
+  const skip = Number($("maps").value);
+  const rows = boards[mode][skip];
+  const maps = skip ? 5 : 6;
+  const games = rows.reduce((sum, row) => sum + row.played, 0) / mode;
+  const duel = mode === 2;
+  $("context").textContent = duel
+    ? `${games} 局单挑 · 每队 ${rows[0].played} 局 · ${maps} 张地图轮换出生位`
+    : `${games} 局混战 · ${maps} 张地图 · 仅含 8 份模型提交，历史阵容不全，分数仅供本榜参考。`;
+  $("rate").textContent = duel ? "得分率" : "获胜率";
+  $("legend").textContent = duel
+    ? "基准 Bot 固定为 1000 分。得分率按每胜 1 分、每平 0.5 分计算。"
+    : "按同场积分两两比较估分，均分为 1500。获胜率按最终存活局数计算。";
+  document.querySelectorAll("[data-mode]").forEach(button => {
+    button.setAttribute("aria-pressed", Number(button.dataset.mode) === mode);
+  });
+  document.querySelector("th.record").textContent = duel ? "胜 / 平 / 负" : "获胜局数";
+  $("rows").innerHTML = rows.map(s => {
+    const record = duel
+      ? [s.wins, s.draws, s.losses].join('<span class="slash">/</span>') : s.survived;
+    const rate = (duel ? s.wins + s.draws / 2 : s.survived) / s.played;
+    const isBot = s.name === "Baseline" || s.name === "Challenge";
+    return `<tr class="${isBot ? "bot" : "model"}">
+      <td>${rankBadge(s.rank)}</td>
+      <td><div class="name">${tank(s.name)}${s.label}</div></td>
+      <td class="rating"><div><strong>${Math.round(s.elo)}</strong>
+        <span class="track"><i style="width:${s.elo / 20}%"></i></span></div></td>
+      <td class="count">${s.played}</td><td class="record">${record}</td>
+      <td>${(Math.round(rate * 1000) / 10).toFixed(1)}%</td>
+      <td class="average">${(Math.round(s.avg * 1000) / 1000).toFixed(3)}</td>
+    </tr>`;
+  }).join("");
+}
+
+function drawPair() {
+  const a = $("left").value, b = $("right").value;
+  const games = results.duels.filter(([, x, y]) => (x === a && y === b) || (x === b && y === a));
+  let wins = 0, losses = 0;
+  $("games").innerHTML = Array.from({length: 6}, (_, i) => {
+    const matches = games.filter(([map]) => map === i + 1).sort((x, y) => Number(x[1] !== a) - Number(y[1] !== a));
+    const scores = matches.map(([, first, , p, q, w, l]) => {
+      const reversed = first !== a;
+      const left = reversed ? l : w, right = reversed ? w : l;
+      wins += left;
+      losses += right;
+      const score = reversed ? [q, p] : [p, q];
+      return `<div class="${left ? "win" : right ? "loss" : ""}">
+        <span>${reversed ? "换位" : "首位"}</span>${score.join(" ∶ ")}
+        <small>${left ? "胜" : right ? "负" : "平"}</small></div>`;
+    });
+    return `<article><h3>地图 ${i + 1}</h3>${scores.join("")}</article>`;
+  }).join("");
+  $("summary").innerHTML = `<b>${a}</b><div><strong>${wins} / ${12-wins-losses} / ${losses}</strong>
+    <small>左方胜 / 平 / 负</small></div><b>${b}</b>`;
+}
+
+for (let i = 1; i <= 6; i++) $("maps").add(new Option("去掉地图 " + i, i));
+$("maps").onchange = drawBoard;
+document.querySelectorAll("[data-mode]").forEach(button => {
+  button.onclick = () => { mode = Number(button.dataset.mode); drawBoard(); };
+});
+const selectors = [$("left"), $("right")];
+selectors.forEach((select, i) => {
+  boards[2][0].forEach(s => select.add(new Option(s.name, s.name)));
+  select.selectedIndex = i;
+  select.onchange = () => {
+    if (selectors[1-i].value === select.value) selectors[1-i].value = select.dataset.last;
+    drawPair();
+    selectors.forEach(s => { s.dataset.last = s.value; });
+  };
+  select.dataset.last = select.value;
+});
+$("swap").onclick = () => {
+  const [a, b] = selectors;
+  [a.value, b.value] = [b.value, a.value];
+  a.onchange();
+};
+drawBoard();
+drawPair();
