@@ -542,5 +542,30 @@ const profiles = {
         "sha256": "418f0e58b8b18b125026a6486c24c573f29bd53509f5cb6d201ea973b142a783"
       }
     ]
+  },
+  "Seed": {
+    "date": "2027-01-01",
+    "harness": "OpenCode",
+    "duration": "51:17",
+    "effort": "thinking",
+    "binary": "609b9e71bde1af751976b9f06eefd1868f302c1dc881e1fad654e5c305d526f4",
+    "versions": [
+      {
+        "id": "v10",
+        "main": "bot/bot.c",
+        "submitted": true,
+        "matched": true,
+        "bytes": 8073,
+        "sha256": "d0222ef1793f925f6f677892c0ad4a40a70877e325a2e5586f89ce06d1d67eed"
+      },
+      {
+        "id": "snapshot",
+        "main": "bot/bot.c",
+        "submitted": false,
+        "matched": false,
+        "bytes": 7949,
+        "sha256": "84d7cb5f4c0e28df9de8bf4ca162c7c72d40b7aa0886ae2e9938ad6fc8ea881a"
+      }
+    ]
   }
 };

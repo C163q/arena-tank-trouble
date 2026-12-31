@@ -48,7 +48,7 @@ python3 scripts/league.py --runner target/release/arena-runner \
 
 [题包目录](../../site/editions.js)的第一项是默认榜。升级时，为实际生成题包的提交创建新标签，并在 `site/kits/<标签>/` 中单独放置页面、赛果、回放、档案和源码。登记新版本时保留旧目录和旧标签，核对页面的 `data-kit`、规则链接、参赛者、日期及计分说明。页面只读取同目录的数据。站点根目录的备用链接也应指向当前版本。
 
-v1 收录 540 局单挑、576 局三人赛和 552 局四人赛。[导出脚本](../../scripts/export_leaderboard.py)为六张图的 63 种非空组合预先拟合各赛制的分数，并核对原始全图和逐次删图榜。仅选图 4 的单挑结果无法拟合有限的 Elo，页面留空等级分，改按得分率排序。地图选项同时影响单挑战绩，CSV 和精选回放保持全图版本。
+v1 收录 660 局单挑、648 局三人赛和 744 局四人赛。[导出脚本](../../scripts/export_leaderboard.py)为六张图的 63 种非空组合预先拟合各赛制的分数，并核对原始全图和逐次删图榜。单挑中，若某组选手面对组外选手全败，无法拟合有限的 Elo，页面留空等级分，改按得分率排序。地图选项同时影响单挑战绩，CSV 和精选回放保持全图版本。
 
 点击选手名可查看正式源码和下载各版 ZIP。历史快照需要留有源文件，只有动态库的版本未收录。[源码整理脚本](../../scripts/archive_submissions.py)在解压后用 Bubblewrap 分别运行 `make` 和原题包接入检查，再比较动态库 SHA-256。每份正式提交都应与原库一致。历史版的比对结果见选手档案。压缩包与浏览器预览文件直接存入 Git，不需要 Git LFS。
 
@@ -61,12 +61,14 @@ python3 scripts/bundle_leaderboard.py
 python3 tests/leaderboard_browser.py --bundle
 ```
 
-如需重新导出 v1，保留本轮 `runs/2026-12-31-elo/`、其引用的逐步记录和八个带日期的参赛目录。第二条命令会编译并运行参赛代码，需要 Linux x86_64、Bubblewrap、Make 和相同版本的 GCC、G++（本次为 16.2.1）。仅在隔离的测评环境中运行。换题包时需更新导出脚本中的阵容、版本和回放选择。
+如需重新导出 v1，保留本轮 `runs/2027-01-01-seed/`、其引用的历次逐步记录和九个带日期的参赛目录。第二条命令会编译并运行参赛代码，需要 Linux x86_64、Bubblewrap、Make 和相同版本的 GCC、G++（本次为 16.2.1）。仅在隔离的测评环境中运行。换题包时需更新导出脚本中的阵容、版本和回放选择。
 
 ```sh
-python3 scripts/export_leaderboard.py runs/2026-12-31-elo
-python3 scripts/archive_submissions.py runs/2026-12-31-elo ~/Program/workspace/contest/tank-trouble
+python3 scripts/export_leaderboard.py runs/2027-01-01-seed
+python3 scripts/archive_submissions.py runs/2027-01-01-seed ~/Program/workspace/contest/tank-trouble
 ```
+
+Seed 2.1 Turbo 采用作答中断时已编译的 v10 动态库。留存的 `bot/bot.c` 多了最后一次编译后添加的开火视线检查。整理脚本核对快照哈希后，在副本中移除该检查，确认重编译结果与参赛库逐字节一致才导出复原版。原样保留的快照另行提供，未用于比赛。
 
 ### 发布
 

@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const colors = {
   Astra: "#52d5a0", Opus: "#ff8762", Helium: "#69aafa", Neon: "#bb93ee",
   Sol: "#fbc34c", Hydrogen: "#5ad5e1", Challenge: "#ed6578", Baseline: "#95a0b4",
-  Flash1214: "#6489ef", Flash1017: "#8e9bf5"
+  Seed: "#ff99bf", Flash1214: "#6489ef", Flash1017: "#8e9bf5"
 };
 if (results.tag !== currentTag) throw new Error("题包与榜单版本不一致");
 const boards = results.boards;
@@ -54,12 +54,12 @@ function drawBoard() {
   const finite = rows[0].elo !== null;
   const scale = Math.max(2000, rows[0].elo);
   $("warning").hidden = finite;
-  $("warning").textContent = finite ? "" : "仅选图 4 时，Astra 全胜，两版 Flash 对其他队全败，无法拟合有限的 Elo。本表按得分率排名。";
+  $("warning").textContent = finite ? "" : "所选地图中有选手全胜或全败，无法拟合有限的 Elo。当前按得分率排名。";
   const games = rows.reduce((sum, row) => sum + row.played, 0) / mode;
   const duel = mode === 2;
   $("context").textContent = duel
     ? `${maps} 张地图共 ${games} 局单挑，每队出场 ${rows[0].played} 局。`
-    : `${maps} 张地图共 ${games} 局混战。8 份模型提交的出场数不同，分数仅供本榜参考。`;
+    : `${maps} 张地图共 ${games} 局混战。${rows.length} 份模型提交的出场数不同，分数仅供本榜参考。`;
   $("rate").textContent = duel ? "得分率" : "获胜率";
   $("legend").textContent = duel
     ? "基准 Bot 固定为 1000 分。得分率按每胜 1 分、每平 0.5 分计算。"

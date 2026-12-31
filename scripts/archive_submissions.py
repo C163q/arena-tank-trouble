@@ -1,4 +1,4 @@
-"""Build the contest-kit-v1 source downloads from the eight dated submissions."""
+"""Build the contest-kit-v1 source downloads from dated submissions."""
 
 import argparse
 import hashlib
@@ -25,6 +25,7 @@ TEAMS = {
     "Helium": ("20261219", "AntiGravity", "51:43"),
     "Flash1017": ("20261126", "DeepSeek Harness", "27:02"),
     "Flash1214": ("20261214", "DeepSeek Harness", "32:11"),
+    "Seed": ("20270101", "OpenCode", "51:17"),
 }
 
 
@@ -39,13 +40,51 @@ def makefile(command):
     ).encode()
 
 
+def seed_v10(snapshot):
+    """Undo the uncompiled line-of-sight edit in a copy. build() checks the binary."""
+    if (
+        sha(snapshot)
+        != "ff5e81b90faba6cf508268044961a8ae8e8bb7bda75dc71d5470c4b28c7beb24"
+    ):
+        raise ValueError("Unexpected Seed snapshot")
+    source = snapshot.decode()
+    source = source.replace("    bool can_see = false;\n", "")
+    source = source.replace("        can_see = has_los(&g, g.own.pos, epos);\n", "")
+    before, rest = source.split("        /* Only fire if line of sight")
+    _, rest = rest.split("        if (can_see) {\n")
+    body, after = rest.split("        }\n", 1)
+    unguarded = "".join(line.removeprefix("    ") for line in body.splitlines(True))
+    return (
+        f"// {STAMP}，移除中断前未编译的开火视线检查，复现 v10 参赛库。\n"
+        + before
+        + unguarded
+        + after
+    ).encode()
+
+
 def versions(name, folder):
     """Yield version, primary source, files, reference library and submission flag."""
 
     def files(*paths):
         return {path: (folder / path).read_bytes() for path in paths}
 
-    if name in ("Neon", "Hydrogen"):
+    if name == "Seed":
+        path = "bot/bot.c"
+        snapshot = (folder / path).read_bytes()
+        make = makefile(
+            "$(CC) -std=c11 -O2 -Iinclude -fPIC -shared bot/bot.c -o "
+            + SUBMISSION
+            + " -lm"
+        )
+        yield (
+            "v10",
+            path,
+            {path: seed_v10(snapshot), "Makefile": make},
+            SUBMISSION,
+            True,
+        )
+        yield "snapshot", path, {path: snapshot, "Makefile": make}, None, False
+    elif name in ("Neon", "Hydrogen"):
         extras = (
             ["src/json.hpp"]
             if name == "Neon"
@@ -257,6 +296,12 @@ def build(item):
         note += "早期快照使用留存的最终版头文件和构建脚本，无法核对当时的二进制。\n"
     if name == "Flash1017":
         note += "只改了 DBG 调试路径，默认构建不启用 DBG。\n"
+    if name == "Seed":
+        note += (
+            "赛后从留存源码移除未编译的开火视线检查，重编译结果与 v10 参赛库逐字节一致。\n"
+            if final
+            else "作答中断时留存的源码，包含最后一次编译后的修改，未用于比赛。\n"
+        )
     data = archive({**files, **common, "BUILD.txt": note.encode()})
     actual = verify(data, kit)
     match = bool(
@@ -295,6 +340,8 @@ def export(base, root, out):
     profiles = {}
     items = []
     for name, (date, harness, duration) in TEAMS.items():
+        if name == "Seed" and name not in roster:
+            continue
         folder = root / Path(roster[name]["source"]).parents[1].name
         if (
             not folder.name.endswith(date)
@@ -309,7 +356,7 @@ def export(base, root, out):
             date=f"{date[:4]}-{date[4:6]}-{date[6:]}",
             harness=harness,
             duration=duration,
-            effort="high",
+            effort="thinking" if name == "Seed" else "high",
             binary=roster[name]["sha256"],
             versions=[],
         )

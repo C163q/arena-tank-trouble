@@ -217,8 +217,12 @@ def export(base, out):
     ]
     names = {s["name"] for s in boards[2][63]}
     expected = {(i, a, b) for i in range(1, 7) for a in names for b in names if a != b}
-    if len(duels) != 540 or {tuple(row[:3]) for row in duels} != expected:
-        raise ValueError("Expected six maps with full seat rotations for all ten teams")
+    if (
+        names != set(ratings["labels"])
+        or len(duels) != len(expected)
+        or {tuple(row[:3]) for row in duels} != expected
+    ):
+        raise ValueError("Expected six maps with full seat rotations for every team")
     clips = []
     for number, seats in CLIPS:
         (game,) = [g for g in games if g["map"] == number and g["seats"] == seats]

@@ -34,7 +34,7 @@ def check_page(page):
     assert tip.is_visible()
     page.keyboard.press("Tab")
     assert tip.is_hidden()
-    assert page.locator("#rows tr").count() == 10
+    assert page.locator("#rows tr").count() == 11
     page.click("#kitMenu summary")
     current = page.locator(".edition:has([aria-current])")
     assert current.locator("time").inner_text() == "2026.12.31"
@@ -45,7 +45,8 @@ def check_page(page):
     )
     assert "✓" not in current.inner_text()
     page.keyboard.press("Escape")
-    assert page.locator("#rows .model .effort").all_text_contents() == ["(high)"] * 8
+    efforts = page.locator("#rows .model .effort").all_text_contents()
+    assert efforts == ["(high)"] * 8 + ["(thinking)"]
     assert page.locator("#rows .bot .effort").count() == 0
     for width in (320, 360, 390, 430, 740, 741, 768, 921, 1101, 1360):
         page.set_viewport_size({"width": width, "height": 940})
@@ -118,7 +119,7 @@ def check_page(page):
             ]
             assert (
                 sum(r["played"] for r in board)
-                == k * {2: 90, 3: 96, 4: 92}[k] * mask.bit_count()
+                == k * {2: 110, 3: 108, 4: 124}[k] * mask.bit_count()
             )
             assert page.locator("#games article").count() == mask.bit_count()
             assert (
@@ -131,7 +132,10 @@ def check_page(page):
             )
             sums = page.locator("#summary strong").all_text_contents()
             assert sum(map(int, sums)) == 2 * mask.bit_count()
-            assert page.locator("#warning").is_visible() == (mask == 8 and k == 2)
+            # Seed lost every duel on maps 1–3. Astra won every duel on map 4.
+            separated = k == 2 and mask <= 8
+            assert page.locator("#warning").is_visible() == separated
+            assert all((r["elo"] is None) == separated for r in board)
             if mask == 1:
                 page.evaluate('document.querySelector("[data-map]").click()')
                 assert page.locator('[aria-pressed="true"][data-map]').count() == 1
@@ -154,8 +158,8 @@ def check_page(page):
         assert not page.locator("#player").is_visible()
 
     duels = page.evaluate("results.duels")
-    assert len(duels) == 540
-    assert len({tuple(d[:3]) for d in duels}) == 540
+    assert len(duels) == 660
+    assert len({tuple(d[:3]) for d in duels}) == 660
     records = Counter()
     by_seat = {}
     for number, a, b, p, q, win_a, win_b in duels:
@@ -227,9 +231,19 @@ def check_profiles(page):
         assert page.locator("#profile").is_visible()
         if name in profiles:
             item = profiles[name]
-            assert item["effort"] == "high"
-            assert page.locator("#profileTitle .effort").inner_text() == "(high)"
+            effort = "thinking" if name == "Seed" else "high"
+            assert item["effort"] == effort
+            assert page.locator("#profileTitle .effort").inner_text() == f"({effort})"
             assert item["date"] in page.locator("#bio").inner_text()
+            if name == "Seed":
+                assert item["date"] == "2027-01-01"
+                assert item["harness"] == "OpenCode" and item["duration"] == "51:17"
+                assert "提前收卷" in page.locator("#bio").inner_text()
+                assert "v10 赛后复原" in page.locator(".submitted").inner_text()
+                assert "未参赛" in page.locator("#history").inner_text()
+                assert "复原源码" in page.locator("#code summary").inner_text()
+            else:
+                assert "正式提交源码" in page.locator("#code summary").inner_text()
             submission = page.locator(".submitted")
             assert submission.locator(".status").inner_text() == "可复现"
             assert (
@@ -310,7 +324,7 @@ def check_profiles(page):
             ).get_attribute("href")
         page.keyboard.press("Escape")
         assert not page.locator("#profile").is_visible()
-    assert sum(len(p["versions"]) for p in profiles.values()) == 59
+    assert sum(len(p["versions"]) for p in profiles.values()) == 61
 
 
 def main():
@@ -345,7 +359,7 @@ def main():
                 )
             )
         )
-        == 26
+        == 29
     )
     for f in assets:
         path = SITE / f
@@ -376,7 +390,7 @@ def main():
         page.set_default_timeout(4500)
         page.goto((SITE / "index.html").as_uri())
         page.wait_for_selector("#rows tr")
-        assert page.locator("#rows tr").count() == 10
+        assert page.locator("#rows tr").count() == 11
         assert page.locator("#watch").is_enabled()
         page.goto(url)
         page.wait_for_selector("#rows tr")
@@ -395,7 +409,7 @@ def main():
         assert not errors, errors
         browser.close()
     print(
-        "Verified offline loading, project subpath, 189 boards, 90 pairings, 59 archives and 3 replays."
+        "Verified offline loading, project subpath, 189 boards, 110 pairings, 61 archives and 3 replays."
     )
 
 

@@ -24,6 +24,12 @@ function buildStatus(id, matched, description) {
 }
 
 function historyGroup(name, versions, matched) {
+  if (name === "Seed") {
+    return `<div class="history-group">
+      <h3>中断时的源码 ${buildStatus("checked", false, "原样保留最后一次编辑，可编译并通过接入检查，生成的动态库与参赛库不同。")}</h3>
+      <div class="snapshot"><b>未参赛</b>${download(name, versions[0])}</div>
+    </div>`;
+  }
   const description = matched
     ? "用 GCC 16.2.1 重新编译后，生成的动态库与对应版本的原文件逐字节一致。"
     : name === "Opus"
@@ -57,14 +63,19 @@ function showSubmission(name, profile) {
   const [final, ...history] = profile.versions;
   const [minutes, seconds] = profile.duration.split(":");
   const folder = name + "-" + final.id;
+  const restored = name === "Seed" && final.id === "v10";
   $("bio").innerHTML = `<dl>
     <div><dt>开发日期</dt><dd>${profile.date}</dd></div>
     <div><dt>开发用时</dt><dd>${minutes} 分 ${seconds} 秒</dd></div>
     <div><dt>Harness</dt><dd>${profile.harness}</dd></div>
   </dl>`;
+  if (restored) {
+    $("bio").insertAdjacentHTML("beforeend", "<p>工具调用出错导致会话中断，恢复后同一错误再次出现。组织者提前收卷，采用已编译的 v10。</p>");
+  }
+  $("code").querySelector("summary").textContent = restored ? "查看 v10 复原源码" : "查看正式提交源码";
   $("archives").innerHTML = `<div class="submitted">
     <div>
-      <h3>正式提交 ${buildStatus("verifiedFinal", true, "用 GCC 16.2.1 重新编译这份源码，生成的动态库与实际参赛文件逐字节一致。")}</h3>
+      <h3>${restored ? "v10 赛后复原" : "正式提交"} ${buildStatus("verifiedFinal", true, "用 GCC 16.2.1 重新编译这份源码，生成的动态库与实际参赛文件逐字节一致。")}</h3>
       <code>${final.main}</code>
     </div>
     ${download(name, final)}
@@ -76,9 +87,12 @@ make -C ${folder}</code></pre>
   </div>
   <details><summary>SHA-256 校验值</summary>
     参赛动态库<code class="hash">${profile.binary}</code>
-    正式源码包<code class="hash">${final.sha256}</code>
+    ${restored ? "复原源码包" : "正式源码包"}<code class="hash">${final.sha256}</code>
   </details>`;
   $("copyBuild").onclick = copyBuild;
+  if (restored) {
+    $("archives").insertAdjacentHTML("beforeend", "<p>最后一次编译后，豆包又加了开火前的视线检查。赛后移除这项改动，重编译结果与参赛库逐字节一致。</p>");
+  }
   if (name === "Flash1017") {
     $("archives").insertAdjacentHTML("beforeend", "<p>赛后将 DBG 日志的本机路径改为相对路径。vAH 是提交版，后来保存的 vAI、vAJ 未参赛。</p>");
   }
