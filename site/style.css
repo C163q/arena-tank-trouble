@@ -16,7 +16,7 @@ body {margin:0;background:radial-gradient(#30334913 .85px,transparent 1px) 0 0/1
 a {color:inherit;text-decoration:none}
 a:hover {text-decoration:underline;text-underline-offset:4px}
 header {background:var(--paper);border-bottom:2px solid var(--ink)}
-nav,.brand,.repo,.notice,.hero-actions,.bar,h2,.modes,.bottom,footer,.versus,.controls,#score,#watch {display:flex;align-items:center}
+nav,.brand,.repo,.notice,.hero-actions,.bar,h2,.modes,.bottom,footer,.controls,#score,#watch {display:flex;align-items:center}
 nav {height:70px;gap:32px;font-weight:650}
 .brand {font-size:21px;gap:10px;font-weight:900;letter-spacing:.02em}
 .brand:hover,.repo:hover {text-decoration:none}
@@ -78,25 +78,75 @@ td svg {vertical-align:middle}
 .slash {color:#9ca2ae;margin:0 5px;font-weight:400}
 .bottom {padding:15px 0 17px;justify-content:space-between;border-top:1px solid var(--line);gap:8px;flex-wrap:wrap;font-size:13px}
 .bottom a,.info a {color:#076b58;font-weight:650}
-.versus,.info time {margin-left:auto}
-.versus {gap:8px}
-.versus select {width:132px}
-#swap {border:0;font-size:20px;padding:3px 6px}
-#swap:hover {background:#eee}
+.info time {margin-left:auto}
 .cross {font-size:27px;color:#118a6d;line-height:1}
-#summary {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:15px;background:#1b2441;padding:16px 24px;color:white;border-radius:9px;text-align:center}
-#summary b {font-size:17px}
-#summary b:first-child {text-align:left;color:#78edc3}
-#summary b:last-child {text-align:right;color:#ffb492}
-#summary strong {font:750 22px/1.35 ui-monospace,monospace}
-#summary small {display:block;color:#dbdeec;font-size:12px}
-#games {display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:16px 0 24px}
-article {text-align:center;border-radius:8px;background:#f3f4ef;padding:10px}
-article h3 {font-size:14px;color:var(--muted);margin:0 0 5px}
-article div {display:flex;justify-content:space-evenly;align-items:center;font-size:16px;font-weight:650;line-height:1.8}
-article span {font-size:12px;color:var(--muted);font-weight:450}
-article .win {color:#007353}
-article .loss {color:#b04123}
+#duelCount {margin-right:auto;font-size:13px;font-weight:650;color:var(--muted);background:#eef0ec;border-radius:6px;padding:1px 8px}
+#swap {display:flex;align-items:center;gap:7px;padding:4px 10px;border-color:var(--line);color:#3c4962;font-size:13px}
+#swap span {font:20px/1.2 system-ui}
+#swap:hover {background:#edf1ef;border-color:#a1ada9}
+#summary {
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px;
+  background:#1b2441;padding:16px 20px;color:white;border-radius:9px;margin-top:15px;
+}
+.side {display:flex;align-items:center;gap:20px;min-width:0}
+.side-left {color:#79edc1}
+.side-right {color:#ffb295;flex-direction:row-reverse}
+.side::after {content:"";height:1px;background:#495370;flex:1}
+.tally {font-size:14px;font-weight:650;white-space:nowrap}
+.tally strong {font:750 27px/1.2 ui-monospace,monospace;vertical-align:-2px}
+.draws {color:#ffdb76}
+#duelResult {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* Native selects keep keyboard navigation and the mobile platform picker. */
+select {
+  appearance:none;min-width:0;border:1.5px solid #bac3c5;border-radius:7px;
+  padding:7px 32px 7px 12px;line-height:1.5;
+  background-color:#f5f6f1;
+  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),
+    linear-gradient(135deg,currentColor 50%,transparent 50%);
+  background-position:right 16px center,right 11px center;
+  background-size:5px 5px;background-repeat:no-repeat
+}
+select:hover {background-color:#e9eee9}
+select option {color:var(--ink);background:var(--paper)}
+.pick {position:relative;display:flex;align-items:center;min-width:0}
+.pick svg {position:absolute;z-index:1;pointer-events:none;left:13px;width:31px}
+.side-right svg {transform:scaleX(-1)}
+.pick select {
+  width:192px;color:inherit;border-color:#78edc369;background-color:#234149;
+  padding:8px 32px 8px 54px;font-size:17px;font-weight:750
+}
+.side-right select {background-color:#483344;border-color:#ffb29569}
+.pick select:hover,.pick select:focus-visible {border-color:currentColor;box-shadow:0 0 0 1px currentColor}
+@supports (appearance:base-select) {
+  select,select::picker(select) {appearance:base-select}
+  select::picker-icon {display:none}
+  select::picker(select) {
+    padding:5px;margin-block:5px;border:2px solid var(--ink);border-radius:10px;
+    box-shadow:0 3px var(--ink),0 10px 24px #11182f30;background:var(--paper);
+    max-height:min(365px,55vh);scrollbar-width:thin
+  }
+  select option {padding:7px 10px;border-radius:5px;font-weight:550;font-size:14px;cursor:pointer}
+  select option::checkmark {display:none}
+  select option:hover,select option:focus-visible {background:#eef0ed}
+  select option:checked {background:#dcf6ea;color:#125e4b;font-weight:750}
+  .side-right option:checked {background:#ffeadf;color:#9a3d21}
+}
+#games {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:12px;margin:14px 0 24px}
+#games article {border:1px solid var(--line);background:#f5f6f1;border-radius:9px;padding:10px 14px}
+#games h3 {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:0 0 6px;font-size:12px;font-weight:600;color:var(--muted)}
+#games h3 span {font-size:14px;font-weight:750;color:#06644f}
+#games h3 span:last-child {text-align:right;color:#a14025}
+.bout {display:grid;grid-template-columns:1fr 28px 70px 28px 1fr;align-items:center;justify-items:center;padding:4px 0}
+.bout+.bout {border-top:1px solid var(--line)}
+.bout span {font-size:13px;color:var(--muted);justify-self:start}
+.bout span:last-child {justify-self:end}
+.bout strong {display:grid;grid-template-columns:1fr 32px 1fr;align-items:center;font:750 17px/1.45 ui-monospace,monospace;text-align:center}
+.bout small {font-size:15px;color:#778092}
+.bout b:not(:empty),.draw small {font:700 12px/20px system-ui;width:21px;border-radius:5px;text-align:center}
+.left b {color:#06644f;background:#d4f1e4}
+.right b {color:#a14025;background:#ffe2d5}
+.draw small {color:#735014;background:#ffe5a0;justify-self:center}
 .info {padding-bottom:10px}
 .info p {margin:13px 0 18px;color:#4e5768}
 .info details {border-top:1px solid var(--line)}
@@ -110,7 +160,8 @@ dialog::backdrop {background:#11182fbb}
 canvas {display:block;width:100%;max-width:78vh;margin:auto;aspect-ratio:3/2;border-radius:7px}
 .controls,#score {gap:10px;flex-wrap:wrap;margin-top:12px;font-size:14px}
 #seek {flex:1;min-width:45px;accent-color:#166c61}
-#play,#speed {padding:5px 8px}
+#play {padding:5px 8px}
+#speed {padding:5px 26px 5px 8px}
 #score {justify-content:center;font-weight:600}
 #score i {display:inline-block;width:11px;height:11px;margin-right:5px;border:1px solid var(--ink)}
 html:has(dialog[open]) {overflow:hidden}
@@ -124,7 +175,6 @@ dialog,#source {overscroll-behavior:contain;scrollbar-width:thin}
   .panel {padding-inline:18px}
   th.rating {width:22%}
   .name {font-size:15px;gap:7px}
-  #games {grid-template-columns:repeat(3,1fr)}
 }
 @media(max-width:920px) {
   nav {gap:18px}
@@ -165,14 +215,12 @@ dialog,#source {overscroll-behavior:contain;scrollbar-width:thin}
   .name {font-size:14px;white-space:normal;line-height:1.35}
   .name svg {width:24px}
   .medal {width:21px}
-  .versus {width:100%}
-  .versus select {flex:1;min-width:0;width:0;padding:6px}
-  #summary {gap:4px;padding:12px 8px}
-  #summary b {font-size:14px}
-  #summary strong {font-size:18px}
-  #games {gap:6px;margin:10px 0 15px}
-  article {padding:6px 0}
-  article div {font-size:14px}
+  #summary {gap:10px;padding:12px}
+  .side {gap:10px}
+  .pick select {width:149px;font-size:14px;padding-left:38px}
+  .pick svg {left:8px;width:25px}
+  .tally strong {font-size:22px}
+  #games {gap:9px;margin:10px 0 15px}
   .info {font-size:14px}
   dialog {padding:10px}
   .controls {gap:5px;font-size:12px}
@@ -180,12 +228,35 @@ dialog,#source {overscroll-behavior:contain;scrollbar-width:thin}
 @media(max-width:359px) {
   .name svg {display:none}
   th,td {padding-inline:3px}
-  #games {grid-template-columns:repeat(2,1fr)}
   .hero {padding-inline:13px}
   .hero-actions span {font-size:12px}
-  #summary b {font-size:12px}
 }
 
+@media(max-width:560px) {
+  #duels .bar {gap:8px}
+  #summary {grid-template-columns:1fr 1fr;gap:10px;padding:11px}
+  .side {display:contents}
+  .pick select {width:100%;font-size:14px}
+  .tally {grid-row:2;justify-self:center}
+  .draws {grid-column:1 / -1}
+  .side-left .tally {grid-column:1}
+  .side-right .tally {grid-column:2}
+  .side-left .pick {grid-area:1/1}
+  .side-right .pick {grid-area:1/2}
+  .side::after {display:none}
+  #duelCount {margin-left:auto}
+  #games article {padding:8px 12px}
+}
+@media(max-width:480px) {
+  .pick svg {width:21px;left:7px}
+  .pick select {padding:7px 23px 7px 33px;font-size:13px;background-position:right 12px center,right 7px center}
+  .tally {font-size:12px}
+  #swap {padding:4px 6px}
+}
+@media(max-width:379px) {
+  .pick svg {display:none}
+  .pick select {padding-left:8px}
+}
 /* Keep the version switch above all three formats. */
 #ratings {overflow:visible}
 .popover {position:relative;z-index:3;font-size:14px}
@@ -222,7 +293,6 @@ dialog,#source {overscroll-behavior:contain;scrollbar-width:thin}
 button.name {border:0;padding:4px 0;background:none;text-align:left}
 button.name::after {content:"›";color:#778392;font:18px/1 system-ui}
 #rows tr:hover .name {color:#076b58}
-#games {grid-template-columns:repeat(auto-fit,minmax(min(144px,100%),1fr))}
 
 /* A native modal handles keyboard focus, Escape, and the background. */
 #profile {margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(540px,100%);max-width:100%;border:0;border-radius:0;padding:0;box-shadow:-8px 0 40px #10193140}
@@ -286,7 +356,6 @@ button.name::after {content:"›";color:#778392;font:18px/1 system-ui}
   #editions {left:auto;right:-40px}
   #mapMenu {margin-left:auto}
   #mapLabel {font-size:13px}
-  #games {grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
   .drawer-body {padding:18px}
   .submitted {padding:12px}
   #profile h3 {font-size:15px;gap:6px}

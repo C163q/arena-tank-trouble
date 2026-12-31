@@ -72,10 +72,21 @@
 
   <section class="panel" id="duels">
     <div class="bar"><h2><span class="cross" aria-hidden="true">✜</span>单挑战绩</h2>
-      <div class="versus"><select id="left" aria-label="左方选手"></select><button id="swap" aria-label="交换双方" title="交换双方">⇄</button><select id="right" aria-label="右方选手"></select></div>
+      <span id="duelCount"></span>
+      <button id="swap" type="button" aria-label="交换左右选手"><span aria-hidden="true">⇄</span> 交换双方</button>
     </div>
-    <p class="note">每张图打两局，首位表示左方坐 1 号位，换位表示左方坐 2 号位。比分按左右选手顺序显示，胜负从左方看。</p>
-    <div id="summary" aria-live="polite"></div>
+    <div id="summary">
+      <div class="side side-left">
+        <div class="pick"><select id="left" aria-label="左方选手"></select></div>
+        <span class="tally"><strong id="leftWins"></strong> 胜</span>
+      </div>
+      <span class="tally draws"><strong id="draws"></strong> 平</span>
+      <div class="side side-right">
+        <div class="pick"><select id="right" aria-label="右方选手"></select></div>
+        <span class="tally"><strong id="rightWins"></strong> 胜</span>
+      </div>
+    </div>
+    <div id="duelResult" role="status"></div>
     <div id="games"></div>
   </section>
   <section class="panel info" id="rules">

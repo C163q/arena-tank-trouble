@@ -20,10 +20,10 @@ function showDialog(dialog) {
   dialog.showModal();
 }
 
-function tank(name) {
+function tank(color) {
   return `<svg viewBox="0 0 24 16" shape-rendering="crispEdges" aria-hidden="true">
     <path fill="#17203b" d="M2 7h2V2h3V0h7v2h2v2h6V3h2v5h-6v1h2v5h-2v2H2v-2H0V9h2z"/>
-    <path fill="${colors[name]}" d="M5 3h3V1h5v2h2v4H5zM3 8h14v2H3zM16 5h7v1h-7z"/>
+    <path fill="${color}" d="M5 3h3V1h5v2h2v4H5zM3 8h14v2H3zM16 5h7v1h-7z"/>
     <path fill="white" opacity=".7" d="M8 1h5v1H8zM5 3h3v1H5zM3 8h8v1H3z"/>
     <path fill="#131c33" d="M10 3h3v2h-3z"/>
     <path fill="#8790a4" d="M2 11h16v3H2z"/>
@@ -34,7 +34,7 @@ function tank(name) {
 function teamLabel(row) {
   const effort = profiles[row.name]?.effort;
   const suffix = effort ? ` <small class="effort" aria-label="推理强度 ${effort}">(${effort})</small>` : "";
-  return `${tank(row.name)}<span><span class="team-title">${row.label}</span>${suffix}</span>`;
+  return `${tank(colors[row.name])}<span><span class="team-title">${row.label}</span>${suffix}</span>`;
 }
 
 function rankBadge(rank) {
@@ -89,30 +89,47 @@ function drawPair() {
   const a = $("left").value, b = $("right").value;
   const games = results.duels.filter(([map, x, y]) => selected(map-1) &&
     ((x === a && y === b) || (x === b && y === a)));
-  let wins = 0, losses = 0;
+  let winsA = 0, winsB = 0;
   $("games").innerHTML = results.maps.map((_, i) => {
     if (!selected(i)) return "";
     const matches = games.filter(([map]) => map === i + 1).sort((x, y) => Number(x[1] !== a) - Number(y[1] !== a));
     const scores = matches.map(([, first, , p, q, w, l]) => {
-      const reversed = first !== a;
-      const left = reversed ? l : w, right = reversed ? w : l;
-      wins += left;
-      losses += right;
-      const score = reversed ? [q, p] : [p, q];
-      return `<div class="${left ? "win" : right ? "loss" : ""}">
-        <span>${reversed ? "换位" : "首位"}</span>${score.join(" ∶ ")}
-        <small>${left ? "胜" : right ? "负" : "平"}</small></div>`;
+      // Keep both players on the same side when the spawn positions rotate.
+      const [seatA, seatB, pointsA, pointsB, winA, winB] =
+        first === a ? [1, 2, p, q, w, l] : [2, 1, q, p, l, w];
+      winsA += winA;
+      winsB += winB;
+      const outcome = winA ? "left" : winB ? "right" : "draw";
+      const result = winA ? a + " 获胜" : winB ? b + " 获胜" : "全灭平局";
+      const detail = `${a} 在 ${seatA} 号位得 ${pointsA} 分，${b} 在 ${seatB} 号位得 ${pointsB} 分，${result}`;
+      return `<div class="bout ${outcome}" role="group" title="${detail}" aria-label="${detail}">
+        <span>${seatA} 号位</span>
+        <b>${winA ? "胜" : ""}</b>
+        <strong>${pointsA}<small>${outcome === "draw" ? "平" : "∶"}</small>${pointsB}</strong>
+        <b>${winB ? "胜" : ""}</b>
+        <span>${seatB} 号位</span>
+      </div>`;
     });
-    return `<article><h3>地图 ${i + 1}</h3>${scores.join("")}</article>`;
+    return `<article>
+      <h3><span>${a}</span>地图 ${i+1}<span>${b}</span></h3>
+      ${scores.join("")}
+    </article>`;
   }).join("");
-  $("summary").innerHTML = `<b>${a}</b><div><strong>${wins} / ${games.length-wins-losses} / ${losses}</strong>
-    <small>左方胜 / 平 / 负</small></div><b>${b}</b>`;
+  const draws = games.length - winsA - winsB;
+  $("leftWins").textContent = winsA;
+  $("rightWins").textContent = winsB;
+  $("draws").textContent = draws;
+  $("duelCount").textContent = `${games.length} 局`;
+  $("leftWins").parentElement.title = `${a} 获胜 ${winsA} 局`;
+  $("rightWins").parentElement.title = `${b} 获胜 ${winsB} 局`;
+  $("draws").parentElement.title = `全灭平局 ${draws} 场`;
+  $("duelResult").textContent = `${a} ${winsA} 胜，平局 ${draws} 场，${b} ${winsB} 胜`;
 }
 
 function updateMaps() {
   const total = results.maps.filter((_, i) => selected(i)).length;
   $("mapLabel").textContent = `地图 ${total} / ${results.maps.length}`;
-  $("selection").textContent = total === 1 ? "至少保留一张地图" : `已选 ${total} 张，实时更新`;
+  $("selection").textContent = total === 1 ? "至少保留一张地图" : `已选 ${total} 张`;
   $("resetMaps").disabled = mask === allMaps;
   document.querySelectorAll("[data-map]").forEach(button => {
     const i = Number(button.dataset.map);
@@ -155,6 +172,7 @@ document.querySelectorAll("[data-mode]").forEach(button => {
 });
 const selectors = [$("left"), $("right")];
 selectors.forEach((select, i) => {
+  select.insertAdjacentHTML("beforebegin", tank(i === 0 ? "#52d5a0" : "#ff8762"));
   boards[2][allMaps].forEach(s => select.add(new Option(s.name, s.name)));
   select.selectedIndex = i;
   select.onchange = () => {

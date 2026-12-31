@@ -45,6 +45,14 @@ def check_page(page):
         assert page.evaluate(
             "document.querySelector('nav').scrollWidth <= document.querySelector('nav').clientWidth"
         )
+        page.select_option("#left", "Flash1017")
+        page.select_option("#right", "Flash1214")
+        assert page.evaluate("""() => ["#duels","#summary","#left","#right","#games"].every(
+            id => document.querySelector(id).scrollWidth <= document.querySelector(id).clientWidth)"""), (
+            width
+        )
+        page.select_option("#left", "Astra")
+        page.select_option("#right", "Opus")
         if width in (320, 390, 940, 1360):
             page.locator('[data-team="Astra"]').scroll_into_view_if_needed()
             position = """() => {
@@ -95,6 +103,16 @@ def check_page(page):
                 == k * {2: 90, 3: 96, 4: 92}[k] * mask.bit_count()
             )
             assert page.locator("#games article").count() == mask.bit_count()
+            assert (
+                page.locator("#duelCount").inner_text() == f"{2 * mask.bit_count()} 局"
+            )
+            assert page.locator("#selection").inner_text() == (
+                "至少保留一张地图"
+                if mask.bit_count() == 1
+                else f"已选 {mask.bit_count()} 张"
+            )
+            sums = page.locator("#summary strong").all_text_contents()
+            assert sum(map(int, sums)) == 2 * mask.bit_count()
             assert page.locator("#warning").is_visible() == (mask == 8 and k == 2)
             if mask == 1:
                 page.evaluate('document.querySelector("[data-map]").click()')
@@ -121,7 +139,9 @@ def check_page(page):
     assert len(duels) == 540
     assert len({tuple(d[:3]) for d in duels}) == 540
     records = Counter()
-    for _, a, b, p, q, win_a, win_b in duels:
+    by_seat = {}
+    for number, a, b, p, q, win_a, win_b in duels:
+        by_seat[number, a, b] = (p, q, win_a, win_b)
         assert (win_a == (p >= 2)) and (win_b == (q >= 2))
         records[a, b, win_a - win_b] += 1
         records[b, a, win_b - win_a] += 1
@@ -133,11 +153,35 @@ def check_page(page):
             page.select_option("#left", a)
             page.select_option("#right", b)
             expected = [records[a, b, i] for i in (1, 0, -1)]
-            assert page.locator("#summary strong").inner_text() == " / ".join(
+            assert page.locator("#summary strong").all_text_contents() == list(
                 map(str, expected)
             )
-            assert page.locator("#games article div").count() == 12
+            # Compare every displayed row to the original seats and referee result.
+            actual = page.locator("#games .bout").evaluate_all("""rows => rows.map(row => [
+              row.querySelector('span').textContent, row.querySelector('span:last-child').textContent,
+              row.querySelector('strong').textContent,
+              ...Array.from(row.querySelectorAll('b'), b=>b.textContent)
+            ])""")
+            expected_rows = []
+            for number in range(1, 7):
+                for first, second in ((a, b), (b, a)):
+                    p, q, win_left, win_right = by_seat[number, first, second]
+                    if first == b:
+                        p, q, win_left, win_right = q, p, win_right, win_left
+                    separator = "∶" if win_left or win_right else "平"
+                    expected_rows.append(
+                        [
+                            "1 号位" if first == a else "2 号位",
+                            "2 号位" if first == a else "1 号位",
+                            f"{p}{separator}{q}",
+                            "胜" if win_left else "",
+                            "胜" if win_right else "",
+                        ]
+                    )
+            assert actual == expected_rows, (a, b)
+    previous = page.locator("#summary strong").all_text_contents()
     page.click("#swap")
+    assert page.locator("#summary strong").all_text_contents() == previous[::-1]
     assert page.locator("#left").input_value() == names[-2]
     assert page.locator("#right").input_value() == names[-1]
     page.set_viewport_size({"width": 320, "height": 740})
