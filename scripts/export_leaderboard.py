@@ -216,24 +216,13 @@ def export(base, out):
         if len(g["seats"]) == 2
     ]
     names = {s["name"] for s in boards[2][63]}
-    # Trial 2 replaces all previous Seed games, including pairs not replayed.
-    seed_opponents = {"Flash1017", "Flash1214", "Hydrogen", "Baseline", "Challenge"}
-    expected = {
-        (i, a, b)
-        for i in range(1, 7)
-        for a in names
-        for b in names
-        if a != b
-        and ("Seed" not in (a, b) or a in seed_opponents or b in seed_opponents)
-    }
+    expected = {(i, a, b) for i in range(1, 7) for a in names for b in names if a != b}
     if (
         names != set(ratings["labels"])
         or len(duels) != len(expected)
         or {tuple(row[:3]) for row in duels} != expected
     ):
-        raise ValueError(
-            "Expected six maps with both seat orders for each scheduled pair"
-        )
+        raise ValueError("Expected six maps with both seat orders for every pair")
     clips = []
     for number, seats in CLIPS:
         (game,) = [g for g in games if g["map"] == number and g["seats"] == seats]

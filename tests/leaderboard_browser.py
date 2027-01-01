@@ -119,8 +119,12 @@ def check_page(page):
             ]
             assert (
                 sum(r["played"] for r in board)
-                == k * {2: 100, 3: 105, 4: 96}[k] * mask.bit_count()
+                == k * {2: 110, 3: 105, 4: 96}[k] * mask.bit_count()
             )
+            if k == 2:
+                played = 20 * mask.bit_count()
+                assert all(r["played"] == played for r in board)
+                assert f"每队出场 {played} 局" in page.locator("#context").inner_text()
             assert page.locator("#games article").count() == mask.bit_count()
             assert (
                 page.locator("#duelCount").inner_text() == f"{2 * mask.bit_count()} 局"
@@ -158,8 +162,8 @@ def check_page(page):
         assert not page.locator("#player").is_visible()
 
     duels = page.evaluate("results.duels")
-    assert len(duels) == 600
-    assert len({tuple(d[:3]) for d in duels}) == 600
+    assert len(duels) == 660
+    assert len({tuple(d[:3]) for d in duels}) == 660
     records = Counter()
     by_seat = {}
     for number, a, b, p, q, win_a, win_b in duels:
@@ -174,15 +178,6 @@ def check_page(page):
                 continue
             page.select_option("#left", a)
             page.select_option("#right", b)
-            if "Seed" in (a, b) and {a, b} & {"Astra", "Opus", "Helium", "Neon", "Sol"}:
-                assert (1, a, b) not in by_seat
-                assert page.locator("#noDuels").is_visible()
-                assert page.locator("#duelCount").is_hidden()
-                assert not page.locator(
-                    "#summary .tally:visible, #games article"
-                ).count()
-                assert "尚未交手" in page.locator("#duelResult").inner_text()
-                continue
             assert page.locator("#noDuels").is_hidden()
             assert page.locator("#duelCount").inner_text() == "12 局"
             assert page.locator("#summary .tally:visible").count() == 3
@@ -424,7 +419,7 @@ def main():
         assert not errors, errors
         browser.close()
     print(
-        "Verified offline loading, project subpath, 189 boards, 100 pairings, 10 unplayed directions, 62 archives and 3 replays."
+        "Verified offline loading, project subpath, 189 boards, 110 pairings, 62 archives and 3 replays."
     )
 
 

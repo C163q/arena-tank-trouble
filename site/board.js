@@ -57,9 +57,8 @@ function drawBoard() {
   $("warning").textContent = finite ? "" : "所选地图中有选手全胜或全败，无法拟合有限的 Elo。当前按得分率排名。";
   const games = rows.reduce((sum, row) => sum + row.played, 0) / mode;
   const duel = mode === 2;
-  const appearances = rows.map(row => row.played);
   $("context").textContent = duel
-    ? `${maps} 张地图共 ${games} 局单挑，每队出场 ${Math.min(...appearances)} 至 ${Math.max(...appearances)} 局。`
+    ? `${maps} 张地图共 ${games} 局单挑，每队出场 ${rows[0].played} 局。`
     : `${maps} 张地图共 ${games} 局混战。${rows.length} 份模型提交的出场数不同，分数仅供本榜参考。`;
   $("rate").textContent = duel ? "得分率" : "获胜率";
   $("legend").textContent = duel

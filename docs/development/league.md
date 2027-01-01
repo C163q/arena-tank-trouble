@@ -48,7 +48,7 @@ python3 scripts/league.py --runner target/release/arena-runner \
 
 [题包目录](../../site/editions.js)的第一项是默认榜。升级时，为实际生成题包的提交创建新标签，并在 `site/kits/<标签>/` 中单独放置页面、赛果、回放、档案和源码。登记新版本时保留旧目录和旧标签，核对页面的 `data-kit`、规则链接、参赛者、日期及计分说明。页面只读取同目录的数据。站点根目录的备用链接也应指向当前版本。
 
-v1 收录 600 局单挑、630 局三人赛和 576 局四人赛。[导出脚本](../../scripts/export_leaderboard.py)为六张图的 63 种非空组合预先拟合各赛制的分数，并核对原始全图和逐次删图榜。单挑中，若某组选手面对组外选手全败，无法拟合有限的 Elo，页面留空等级分，改按得分率排序。地图选项同时影响单挑战绩，CSV 和精选回放保持全图版本。
+v1 收录 660 局单挑、630 局三人赛和 576 局四人赛。[导出脚本](../../scripts/export_leaderboard.py)为六张图的 63 种非空组合预先拟合各赛制的分数，并核对原始全图和逐次删图榜。单挑中，若某组选手面对组外选手全败，无法拟合有限的 Elo，页面留空等级分，改按得分率排序。地图选项同时影响单挑战绩，CSV 和精选回放保持全图版本。
 
 点击选手名可查看正式源码和下载各版 ZIP。历史快照需要留有源文件，只有动态库的版本未收录。[源码整理脚本](../../scripts/archive_submissions.py)在解压后用 Bubblewrap 分别运行 `make` 和原题包接入检查，再比较动态库 SHA-256。每份正式提交都应与原库一致。历史版的比对结果见选手档案。压缩包与浏览器预览文件直接存入 Git，不需要 Git LFS。
 
@@ -61,14 +61,14 @@ python3 scripts/bundle_leaderboard.py
 python3 tests/leaderboard_browser.py --bundle
 ```
 
-如需重新导出 v1，保留本轮 `runs/2027-01-02-seed-trial2/`、其引用的历次逐步记录和十个带日期的参赛目录（含豆包两次作答）。第二条命令会编译并运行参赛代码，需要 Linux x86_64、Bubblewrap、Make 和相同版本的 GCC、G++（本次为 16.2.1）。仅在隔离的测评环境中运行。换题包时需更新导出脚本中的阵容、版本和回放选择。
+如需重新导出 v1，保留本轮 `runs/2027-01-02-seed-full/`、其引用的历次逐步记录和十个带日期的参赛目录（含豆包两次作答）。第二条命令会编译并运行参赛代码，需要 Linux x86_64、Bubblewrap、Make 和相同版本的 GCC、G++（本次为 16.2.1）。仅在隔离的测评环境中运行。换题包时需更新导出脚本中的阵容、版本和回放选择。
 
 ```sh
-python3 scripts/export_leaderboard.py runs/2027-01-02-seed-trial2
-python3 scripts/archive_submissions.py runs/2027-01-02-seed-trial2 ~/Program/workspace/contest/tank-trouble
+python3 scripts/export_leaderboard.py runs/2027-01-02-seed-full
+python3 scripts/archive_submissions.py runs/2027-01-02-seed-full ~/Program/workspace/contest/tank-trouble
 ```
 
-Seed 2.1 Turbo 仅计第二次提交。单挑对手为两版 DeepSeek Flash、Hydrogen 和两个内置 Bot，混战对手为前三份模型提交。其余单挑组合显示「未交手」，不补首测成绩，不按平局或负场计分。
+Seed 2.1 Turbo 仅计第二次提交。单挑覆盖全部 11 队，每对选手在 6 张地图上各交换一次出生位，每队共 120 局。豆包的混战对手为两版 DeepSeek Flash 和 Hydrogen。
 
 首测源码仅供查阅。首测留存的 `bot/bot.c` 多了最后一次编译后添加的开火视线检查。整理脚本核对快照哈希后，在副本中移除该检查，确认重编译结果与首测参赛库 v10 逐字节一致才标为可复现。原样保留的快照另行提供，未用于比赛。
 

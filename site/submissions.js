@@ -69,7 +69,7 @@ function showSubmission(name, profile) {
     <div><dt>Harness</dt><dd>${profile.harness}</dd></div>
   </dl>`;
   if (name === "Seed") {
-    $("bio").insertAdjacentHTML("beforeend", "<p>本榜仅计第二次提交。对手为两版 DeepSeek Flash 和 Hydrogen，单挑另加两个内置 Bot。</p>");
+    $("bio").insertAdjacentHTML("beforeend", "<p>本榜仅计第二次提交。单挑已与其余 10 队交手，混战对手为两版 DeepSeek Flash 和 Hydrogen。</p>");
   }
   $("archives").innerHTML = `<div class="submitted">
     <div>
