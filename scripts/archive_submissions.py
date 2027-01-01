@@ -25,7 +25,7 @@ TEAMS = {
     "Helium": ("20261219", "AntiGravity", "51:43"),
     "Flash1017": ("20261126", "DeepSeek Harness", "27:02"),
     "Flash1214": ("20261214", "DeepSeek Harness", "32:11"),
-    "Seed": ("20270101", "OpenCode", "51:17"),
+    "Seed": ("20270102", "OpenCode", "57:10"),
 }
 
 
@@ -70,18 +70,20 @@ def versions(name, folder):
 
     if name == "Seed":
         path = "bot/bot.c"
-        snapshot = (folder / path).read_bytes()
         make = makefile(
             "$(CC) -std=c11 -O2 -Iinclude -fPIC -shared bot/bot.c -o "
             + SUBMISSION
             + " -lm"
         )
+        yield "trial2", path, {**files(path), "Makefile": make}, SUBMISSION, True
+        first = folder.parent / "arena-contest-Seed-2.1-Turbo-thinking-20270101"
+        snapshot = (first / path).read_bytes()
         yield (
             "v10",
             path,
             {path: seed_v10(snapshot), "Makefile": make},
-            SUBMISSION,
-            True,
+            (first / SUBMISSION).resolve(),
+            False,
         )
         yield "snapshot", path, {path: snapshot, "Makefile": make}, None, False
     elif name in ("Neon", "Hydrogen"):
@@ -296,10 +298,10 @@ def build(item):
         note += "早期快照使用留存的最终版头文件和构建脚本，无法核对当时的二进制。\n"
     if name == "Flash1017":
         note += "只改了 DBG 调试路径，默认构建不启用 DBG。\n"
-    if name == "Seed":
+    if name == "Seed" and not final:
         note += (
             "赛后从留存源码移除未编译的开火视线检查，重编译结果与 v10 参赛库逐字节一致。\n"
-            if final
+            if version == "v10"
             else "作答中断时留存的源码，包含最后一次编译后的修改，未用于比赛。\n"
         )
     data = archive({**files, **common, "BUILD.txt": note.encode()})

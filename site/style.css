@@ -90,6 +90,7 @@ td svg {vertical-align:middle}
 .info time {margin-left:auto}
 .cross {font-size:27px;color:#118a6d;line-height:1}
 #duelCount {margin-right:auto;font-size:13px;font-weight:650;color:var(--muted);background:#eef0ec;border-radius:6px;padding:1px 8px}
+#duelCount[hidden]+#swap {margin-left:auto}
 #swap {display:flex;align-items:center;gap:7px;padding:4px 10px;border-color:var(--line);color:#3c4962;font-size:13px}
 #swap span {font:20px/1.2 system-ui}
 #swap:hover {background:#edf1ef;border-color:#a1ada9}
@@ -104,6 +105,7 @@ td svg {vertical-align:middle}
 .tally {font-size:14px;font-weight:650;white-space:nowrap}
 .tally strong {font:750 27px/1.2 ui-monospace,monospace;vertical-align:-2px}
 .draws {color:#ffdb76}
+#noDuels {color:#d7dbee;font-size:14px}
 #duelResult {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* Native selects keep keyboard navigation and the mobile platform picker. */
@@ -255,7 +257,7 @@ dialog,#source {overscroll-behavior:contain;scrollbar-width:thin}
   .side {display:contents}
   .pick select {width:100%;font-size:14px}
   .tally {grid-row:2;justify-self:center}
-  .draws {grid-column:1 / -1}
+  .draws,#noDuels {grid-column:1 / -1;justify-self:center}
   .side-left .tally {grid-column:1}
   .side-right .tally {grid-column:2}
   .side-left .pick {grid-area:1/1}

@@ -544,19 +544,19 @@ const profiles = {
     ]
   },
   "Seed": {
-    "date": "2027-01-01",
+    "date": "2027-01-02",
     "harness": "OpenCode",
-    "duration": "51:17",
+    "duration": "57:10",
     "effort": "thinking",
-    "binary": "609b9e71bde1af751976b9f06eefd1868f302c1dc881e1fad654e5c305d526f4",
+    "binary": "843daae49c91661133b204648899d0b0386daf2a8fcf0cc30752bb112b258128",
     "versions": [
       {
-        "id": "v10",
+        "id": "trial2",
         "main": "bot/bot.c",
         "submitted": true,
         "matched": true,
-        "bytes": 8073,
-        "sha256": "d0222ef1793f925f6f677892c0ad4a40a70877e325a2e5586f89ce06d1d67eed"
+        "bytes": 7916,
+        "sha256": "abd2324a8ab4ea309788fb9082b01debfe9e48a7855b4c4582e9454db1e6f751"
       },
       {
         "id": "snapshot",
@@ -565,6 +565,14 @@ const profiles = {
         "matched": false,
         "bytes": 7949,
         "sha256": "84d7cb5f4c0e28df9de8bf4ca162c7c72d40b7aa0886ae2e9938ad6fc8ea881a"
+      },
+      {
+        "id": "v10",
+        "main": "bot/bot.c",
+        "submitted": false,
+        "matched": true,
+        "bytes": 8073,
+        "sha256": "d0222ef1793f925f6f677892c0ad4a40a70877e325a2e5586f89ce06d1d67eed"
       }
     ]
   }

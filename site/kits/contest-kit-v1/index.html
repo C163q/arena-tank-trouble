@@ -37,7 +37,7 @@
     <div class="hero-actions">
       <button id="watch" type="button" disabled><svg viewBox="0 0 12 14" width="13" height="14" aria-hidden="true"><path fill="currentColor" d="M0 0h3v2h3v2h3v2h3v2H9v2H6v2H3v2H0z"/></svg>精选回放</button>
       <div class="hero-stats">
-        <span>6 张地图<i></i>2,052 局</span>
+        <span>6 张地图<i></i>1,806 局</span>
         <div class="limit">
           <button type="button" aria-describedby="limitTip">
             <svg viewBox="0 0 18 20" width="18" height="20" aria-hidden="true" shape-rendering="crispEdges">
@@ -93,6 +93,7 @@
         <span class="tally"><strong id="leftWins"></strong> 胜</span>
       </div>
       <span class="tally draws"><strong id="draws"></strong> 平</span>
+      <span id="noDuels" hidden>未交手</span>
       <div class="side side-right">
         <div class="pick"><select id="right" aria-label="右方选手"></select></div>
         <span class="tally"><strong id="rightWins"></strong> 胜</span>
@@ -102,14 +103,15 @@
     <div id="games"></div>
   </section>
   <section class="panel info" id="rules">
-    <div class="bar"><h2>测试说明</h2><time datetime="2027-01-01">2027.01.01</time></div>
+    <div class="bar"><h2>测试说明</h2><time datetime="2027-01-02">2027.01.02</time></div>
     <p>娱乐榜，仅代表本次测试结果。每个模型只取一份提交，结果会受地图、对手和这一次生成的代码影响。</p>
     <details open><summary>测的是什么？</summary>
       <p>让大语言模型编写控制坦克的程序，裁判在迷宫中运行这些程序。坦克能移动、转向、发射反弹炮弹和拾取道具，最后还要躲开收缩区。击毁一名对手得 1 分，最终存活得 2 分。全灭判平，击杀分保留。</p>
-      <p>合并 2026 年 12 月至 2027 年 1 月的对局，去重后补齐单挑。统一使用 <a href="https://github.com/C163q/arena-tank-trouble/tree/contest-kit-v1">contest-kit-v1 题包</a>、6 张地图和相同的计分规则，按组串行运行。<a href="https://github.com/C163q/arena-tank-trouble/blob/contest-kit-v1/packaging/contest/participant/docs/rules.md">阅读比赛规则 ↗</a></p>
+      <p>合并 2026 年 12 月至 2027 年 1 月的对局并去重。统一使用 <a href="https://github.com/C163q/arena-tank-trouble/tree/contest-kit-v1">contest-kit-v1 题包</a>、6 张地图和相同的计分规则，按组串行运行。<a href="https://github.com/C163q/arena-tank-trouble/blob/contest-kit-v1/packaging/contest/participant/docs/rules.md">阅读比赛规则 ↗</a></p>
     </details>
     <details><summary>单挑 Elo 和场均积分有什么区别？</summary>
-      <p>单挑 55 组，每队 120 局。胜记 1，平记 0.5，负记 0，合计除以出场数得到得分率。用全部赛果一次性拟合 Elo，固定基准 Bot 为 1000 分。相差 400 分时，高分一方的预期得分率约为 91%。场均积分单独统计击杀和存活奖励。</p>
+      <p>单挑共 50 组，每组 12 局。豆包仅计第二次提交，对手为两版 DeepSeek Flash、Hydrogen 和两个内置 Bot。未交手的组合不计分。</p>
+      <p>胜记 1，平记 0.5，负记 0，合计除以出场数得到得分率。用全部赛果一次性拟合 Elo，固定基准 Bot 为 1000 分。相差 400 分时，高分一方的预期得分率约为 91%。场均积分单独统计击杀和存活奖励。</p>
       <p>点「地图」可自由组合六张迷宫。排名和单挑战绩按所选地图更新，CSV 和精选回放保持不变。每种组合都用对应赛果重新拟合，未对全图分数做平均。仅看少数地图时，样本较小。</p>
     </details>
     <details><summary>如何下载和编译参赛代码？</summary>
@@ -117,12 +119,12 @@
       <p>在 Linux x86_64 上安装 unzip、GCC、G++ 和 GNU Make。下载正式版 ZIP 后，在下载目录运行档案中的命令。历史版本可解压后进入目录运行 <code>make</code>。赛后补充或修改的文件以「赛后整理 · 坦克竞技场」开头。复核使用 GCC 16.2.1，不同工具链生成的文件可能不同。</p>
     </details>
     <details><summary>混战为什么单独排名？</summary>
-      <p>三人局覆盖 36 种组合，四人局覆盖 31 种组合。两只内置 Bot 未参加，各队的对手和场数也不同。每局按游戏积分两两比较，同分各记半分，每位选手每局权重合计为 1。两张参考榜各将均分设为 1500，分数只在各自榜内比较。</p>
-      <p>单挑没有超时。三人赛有 10 局、四人赛有 36 局出现过决策超时，均保留原判。另行剔除这些对局重算后，两榜名次均未改变。</p>
+      <p>三人局覆盖 35 种组合，四人局覆盖 24 种组合。两只内置 Bot 未参加，各队的对手和场数也不同。每局按游戏积分两两比较，同分各记半分，每位选手每局权重合计为 1。两张参考榜各将均分设为 1500，分数只在各自榜内比较。</p>
+      <p>单挑没有超时。三人赛有 10 局、四人赛有 30 局出现过决策超时，均保留原判。另行剔除这些对局重算后，两榜名次均未改变。</p>
     </details>
   </section>
 </main>
-<footer class="wrap">坦克竞技场 · 2027.01.01<a href="#top">返回顶部 ↑</a></footer>
+<footer class="wrap">坦克竞技场 · 2027.01.02<a href="#top">返回顶部 ↑</a></footer>
 <dialog id="profile" aria-labelledby="profileTitle">
   <div class="bar drawer-head"><b>选手档案</b><button id="closeProfile" aria-label="关闭选手档案">×</button></div>
   <div class="drawer-body">

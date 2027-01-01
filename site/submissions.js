@@ -24,9 +24,9 @@ function buildStatus(id, matched, description) {
 }
 
 function historyGroup(name, versions, matched) {
-  if (name === "Seed") {
+  if (name === "Seed" && !matched) {
     return `<div class="history-group">
-      <h3>中断时的源码 ${buildStatus("checked", false, "原样保留最后一次编辑，可编译并通过接入检查，生成的动态库与参赛库不同。")}</h3>
+      <h3>首测中断时的源码 ${buildStatus("checked", false, "原样保留最后一次编辑，可编译并通过接入检查，生成的动态库与首测参赛库不同。")}</h3>
       <div class="snapshot"><b>未参赛</b>${download(name, versions[0])}</div>
     </div>`;
   }
@@ -36,7 +36,7 @@ function historyGroup(name, versions, matched) {
       ? "早期源码搭配最终版头文件和构建脚本，可编译、可加载，缺少当时的动态库供核对。"
       : "可以编译并由裁判加载，但生成的文件与留存的调试版动态库不同。";
   return `<div class="history-group">
-    <h3>历史版本 <span class="quantity">${versions.length}</span>
+    <h3>${name === "Seed" ? "首测复原版" : "历史版本"} <span class="quantity">${versions.length}</span>
       ${buildStatus(matched ? "reproduced" : "checked", matched, description)}
     </h3>
     ${versions.map(v => `<div class="snapshot"><b>${v.id}</b>${download(name, v)}</div>`).join("")}
@@ -63,19 +63,17 @@ function showSubmission(name, profile) {
   const [final, ...history] = profile.versions;
   const [minutes, seconds] = profile.duration.split(":");
   const folder = name + "-" + final.id;
-  const restored = name === "Seed" && final.id === "v10";
   $("bio").innerHTML = `<dl>
     <div><dt>开发日期</dt><dd>${profile.date}</dd></div>
     <div><dt>开发用时</dt><dd>${minutes} 分 ${seconds} 秒</dd></div>
     <div><dt>Harness</dt><dd>${profile.harness}</dd></div>
   </dl>`;
-  if (restored) {
-    $("bio").insertAdjacentHTML("beforeend", "<p>工具调用出错导致会话中断，恢复后同一错误再次出现。组织者提前收卷，采用已编译的 v10。</p>");
+  if (name === "Seed") {
+    $("bio").insertAdjacentHTML("beforeend", "<p>本榜仅计第二次提交。对手为两版 DeepSeek Flash 和 Hydrogen，单挑另加两个内置 Bot。</p>");
   }
-  $("code").querySelector("summary").textContent = restored ? "查看 v10 复原源码" : "查看正式提交源码";
   $("archives").innerHTML = `<div class="submitted">
     <div>
-      <h3>${restored ? "v10 赛后复原" : "正式提交"} ${buildStatus("verifiedFinal", true, "用 GCC 16.2.1 重新编译这份源码，生成的动态库与实际参赛文件逐字节一致。")}</h3>
+      <h3>正式提交 ${buildStatus("verifiedFinal", true, "用 GCC 16.2.1 重新编译这份源码，生成的动态库与实际参赛文件逐字节一致。")}</h3>
       <code>${final.main}</code>
     </div>
     ${download(name, final)}
@@ -87,12 +85,9 @@ make -C ${folder}</code></pre>
   </div>
   <details><summary>SHA-256 校验值</summary>
     参赛动态库<code class="hash">${profile.binary}</code>
-    ${restored ? "复原源码包" : "正式源码包"}<code class="hash">${final.sha256}</code>
+    正式源码包<code class="hash">${final.sha256}</code>
   </details>`;
   $("copyBuild").onclick = copyBuild;
-  if (restored) {
-    $("archives").insertAdjacentHTML("beforeend", "<p>最后一次编译后，豆包又加了开火前的视线检查。赛后移除这项改动，重编译结果与参赛库逐字节一致。</p>");
-  }
   if (name === "Flash1017") {
     $("archives").insertAdjacentHTML("beforeend", "<p>赛后将 DBG 日志的本机路径改为相对路径。vAH 是提交版，后来保存的 vAI、vAJ 未参赛。</p>");
   }
@@ -100,6 +95,9 @@ make -C ${folder}</code></pre>
     const group = history.filter(v => v.matched === matched);
     return group.length ? historyGroup(name, group, matched) : "";
   }).join("");
+  if (name === "Seed") {
+    $("history").insertAdjacentHTML("afterbegin", "<p>2027 年 1 月 1 日首测时，OpenCode 因工具调用错误中断，作答 51 分 17 秒后提前收卷。赛后从留存源码中移除未编译的开火视线检查，复原了首测参赛库 v10。</p>");
+  }
 }
 
 function openProfile(button) {
